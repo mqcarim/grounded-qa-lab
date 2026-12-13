@@ -43,6 +43,8 @@ jobs:
         run: uv run gqlab run --out ci-results
       - name: Results match the committed results
         run: uv run gqlab compare ci-results/results.json results/results.json --tol 1e-6
+      - name: Model-backed arms replay from the recorded cache (dev split; no model is called)
+        run: uv run gqlab run --split dev --out ci-dev
       - name: README and RESULTS.md match results.json
         run: uv run gqlab report --check
       - name: Mutation check (every deliberate break must turn the suite red)

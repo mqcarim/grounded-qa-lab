@@ -45,12 +45,11 @@ flowchart LR
 
 <!-- END GENERATED results -->
 
-The model-backed arms were pre-registered: criteria, six predictions and the bar the leak judge
-must clear were committed and tagged
-[`prereg-v2`](https://github.com/mqcarim/grounded-qa-lab/releases/tag/prereg-v2) before any of
-them ran on the test split, which was then run once. Which predictions held, the judge's agreement
-with human labels, and the order of events are in [docs/METHODOLOGY.md](docs/METHODOLOGY.md) and
-[results/history/EVENTS.md](results/history/EVENTS.md).
+<!-- BEGIN GENERATED status: do not edit by hand; run `gqlab report` -->
+
+The model-backed arms were pre-registered: criteria, six predictions and the bar the leak judge must clear were committed and tagged [`prereg-v2`](https://github.com/mqcarim/grounded-qa-lab/releases/tag/prereg-v2) before any of them ran on the test split. **That single test run has not happened yet**, so the table above shows only the extractive arms. The order of events is in [results/history/EVENTS.md](results/history/EVENTS.md).
+
+<!-- END GENERATED status -->
 
 ## Quickstart
 
@@ -58,7 +57,7 @@ with human labels, and the order of events are in [docs/METHODOLOGY.md](docs/MET
 uv sync --locked && uv run pytest          # or: pip install -e ".[dev]" && pytest
 uv run gqlab run --out my-results           # every arm, replayed from the recorded model cache
 uv run gqlab compare my-results/results.json results/results.json
-uv run python scripts/mutation_check.py     # breaks the code 17 ways; each must be caught
+uv run python scripts/mutation_check.py     # breaks the code 18 ways; each must be caught
 uv run --extra record gqlab record --split dev --base-url http://localhost:11434/v1   # re-record
 ```
 
@@ -76,7 +75,7 @@ needs an OpenAI-compatible endpoint (Ollama works) and is never needed to check 
   are cluster-bootstrapped and comparisons use a cluster sign-flip test with Holm correction.
 - **Model output fails closed.** A malformed reply is a refusal that is counted; an unreadable
   judge verdict counts as a leak; a cache miss on replay is an error, never a silent model call.
-- **Mutation-checked.** CI breaks the code in 17 places and fails unless the tests notice each.
+- **Mutation-checked.** CI breaks the code in 18 places and fails unless the tests notice each.
 - **Pre-registered, with disappointments reported.** v1 changes made after its first test run
   are listed with their effect, including the one that turned a failing verdict into a pass.
 
@@ -86,8 +85,9 @@ needs an OpenAI-compatible endpoint (Ollama works) and is never needed to check 
 metric, the judge validation, the statistics, the full findings and the limits. The short version
 of the limits: synthetic data and template questions, so absolute scores do not transfer; BM25 is
 near its ceiling because questions carry unique identifiers; the models are 3-billion-parameter
-models on a laptop GPU, recorded once at temperature 0; the leak judge is validated on dev replies
-by one labeller; prompt injection and adversarial users are not covered.
+models on a laptop GPU, recorded once at temperature 0; the leak judge's validation uses dev
+replies and one labeller; the predictions are low-risk, because most already held on dev; prompt
+injection and adversarial users are not covered.
 
 ## How this was built
 
@@ -98,8 +98,8 @@ programmer and wrote most of the code under my direction, behind the gates above
 property tests, the mutation check, and CI that reproduces every number. The "independent
 reviews" mentioned in the history were separate Claude instances briefed as sceptical reviewers
 with no access to my reasoning, not people; what they found and what changed is in
-[docs/METHODOLOGY.md](docs/METHODOLOGY.md). The human labels used to validate the leak judge are
-recorded with the labeller's identity in [validation/](validation/).
+[docs/METHODOLOGY.md](docs/METHODOLOGY.md). Human labels for validating the leak judge go in
+[validation/](validation/), recorded with the labeller's identity.
 
 ## Citation and licence
 

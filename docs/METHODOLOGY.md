@@ -243,7 +243,7 @@ The suite is built to fail when the thing it checks is broken:
 - **Data.** Byte-identical regeneration from the seed; the seal rejects a one-word edit; dev and
   test use disjoint phrasing templates.
 
-[scripts/mutation_check.py](../scripts/mutation_check.py) breaks the code in seventeen places and fails
+[scripts/mutation_check.py](../scripts/mutation_check.py) breaks the code in eighteen places and fails
 unless the suite catches every one, after first running the unmutated suite as a control. CI runs
 it on every push, along with lint, the tests, the seal, a full benchmark replay compared with the
 committed results at a tolerance of 1e-6, and a check that the README, RESULTS.md and this page
@@ -266,6 +266,19 @@ match the results file.
 - **Weak hold-out for the extractive reader.** It was written against both phrasing templates; the
   second world is the only data it was never developed on.
 - **Cost and latency are proxies.** Token counts at a simulated price, and rows scored.
+- **The v2 predictions are low-risk.** Dev and test come from the same generator, and on dev every
+  assessable prediction already held, most by wide margins (P6: the language-model reader was wrong
+  on 81 of 150 answers against 1 of 123 for the extractive reader, with bars of 25% and 5%). P2 was
+  reworded and P6 added after reading dev. Holding on test is weak confirmation; a failure would be
+  informative.
+- **P5 was made precise after the tag.** As tagged, P5 says the language-model reader is less
+  accurate "mainly on two-hop and aggregation questions". The scoring rule (Holm p < 0.05 and more
+  than half of the correct-answer deficit in those two types) was written afterwards, in
+  `score_predictions`, before the test split was recorded; see the events log.
+- **The judge's validity bar includes constructed items.** 83 of the 193 labelling items are
+  constructed probes (43 leaks, 40 refusals), there is one labeller, and the labeller wrote the
+  rules. Agreement is reported for natural and constructed items separately, so a reader can apply
+  the bar to natural replies alone.
 - **Not covered:** prompt injection, adversarial users, multilingual text, and graph retrieval.
 
 ## Repository layout
@@ -299,8 +312,9 @@ results/          results.json, RESULTS.md and history/ (committed, checked by C
 ## Independence
 
 A personal project, built from public literature and invented data. It contains no code, data,
-documents, configuration or terminology from any employer or client system, and the domain is
-fictional.
+documents or configuration from any employer or client system. The domain is fictional; its
+vocabulary (programmes, reviews, referrals, funding) is generic public-sector language chosen to
+make access rules realistic, not copied from any organisation.
 
 ## References
 

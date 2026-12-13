@@ -25,7 +25,11 @@ the test run) is recorded separately in [results/history/EVENTS.md](results/hist
 - `acceptance-v2.yaml`: criteria and six predictions for the new arms, committed and tagged
   `prereg-v2` before any of them ran on the test split.
 - `docs/METHODOLOGY.md`, `CITATION.cff`, this changelog, and a `dev` optional-dependency group.
-- Eight new mutations in `scripts/mutation_check.py` (seventeen in all).
+- Nine new mutations in `scripts/mutation_check.py` (eighteen in all).
+- The README's pre-registration paragraph is generated from `results.json`, so it cannot claim a
+  test run or a judge validation that has not happened.
+- CI replays the model-backed arms on the dev split from `cache/`, so a cache that no longer
+  matches the code fails the build.
 
 ### Changed
 - README rewritten around the results; method, limitations and history moved to

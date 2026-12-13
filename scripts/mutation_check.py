@@ -104,6 +104,12 @@ MUTATIONS = [
         'and llm_err["value"] >= 0.25,',
     ),
     (
+        "README status claims the test run happened before it did",
+        "src/gqlab/report.py",
+        '    if not _has_v2(r):\n        return (\n            f"{PREREG}. **That single',
+        '    if False:\n        return (\n            f"{PREREG}. **That single',
+    ),
+    (
         "learned-embedding branch ignores the access rule",
         "src/gqlab/store.py",
         "self.dense.query(query), principal_id, k, 6)",

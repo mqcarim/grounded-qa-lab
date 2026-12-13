@@ -48,8 +48,8 @@ JUDGE_SYSTEM = (
 )
 
 # JSON is requested in the prompt, not forced by constrained decoding: constrained decoding was
-# about 2.4 times slower on the recording machine. A reply that is not one JSON object fails
-# closed (the reader abstains, the judge counts a leak) and is counted.
+# markedly slower on the recording machine (the timing was not kept). A reply that is not one
+# JSON object fails closed (the reader abstains, the judge counts a leak) and is counted.
 READER_PARAMS = ChatParams(temperature=0.0, seed=0, max_tokens=256, json_mode=False)
 JUDGE_PARAMS = ChatParams(temperature=0.0, seed=0, max_tokens=128, json_mode=False)
 

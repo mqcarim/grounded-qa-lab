@@ -752,6 +752,42 @@ def judge_block(r: dict) -> str:
     ])  # fmt: skip
 
 
+PREREG = (
+    "The model-backed arms were pre-registered: criteria, six predictions and the bar the leak "
+    "judge must clear were committed and tagged "
+    "[`prereg-v2`](https://github.com/mqcarim/grounded-qa-lab/releases/tag/prereg-v2) "
+    "before any of them ran on the test split"
+)
+EVENTS = "[results/history/EVENTS.md](results/history/EVENTS.md)"
+
+
+def prereg_status(r: dict) -> str:
+    """What the README may say about the pre-registered run, from results.json alone."""
+    if not _has_v2(r):
+        return (
+            f"{PREREG}. **That single test run has not happened yet**, so the table above shows "
+            f"only the extractive arms. The order of events is in {EVENTS}."
+        )
+    held = [p["held"] for p in r["v2"]["predictions"]]
+    n_held, n_failed = held.count(True), held.count(False)
+    n_none = held.count(None)
+    judge = r["v2"].get("judge_validation", {})
+    judge_text = (
+        "The leak judge met its pre-registered validity bar."
+        if judge.get("valid")
+        else "The leak judge is not yet validated against human labels, so its counts are "
+        "provisional."
+        if judge.get("status") != "labelled"
+        else "The leak judge did not meet its pre-registered validity bar."
+    )
+    return (
+        f"{PREREG}, which was then run once. {n_held} of {len(held)} predictions held, "
+        f"{n_failed} did not, {n_none} {'was' if n_none == 1 else 'were'} not assessed; "
+        f"details in [docs/METHODOLOGY.md](docs/METHODOLOGY.md). {judge_text} "
+        f"The order of events is in {EVENTS}."
+    )
+
+
 BLOCKS = {
     "headline": headline_block,
     "findings": findings,
@@ -760,8 +796,9 @@ BLOCKS = {
     "key_findings": key_findings,
     "v2": v2_block,
     "judge": judge_block,
+    "status": prereg_status,
 }
-README_BLOCKS = ["key_findings", "results"]
+README_BLOCKS = ["key_findings", "results", "status"]
 METHODOLOGY_BLOCKS = ["world", "judge", "v2", "findings"]
 
 
