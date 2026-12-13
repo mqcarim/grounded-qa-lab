@@ -791,6 +791,89 @@ def judge_block(r: dict) -> str:
     ])  # fmt: skip
 
 
+def v3_block(r: dict) -> str:
+    v = r.get("v3")
+    if not v:
+        return "v3 has not been recorded."
+    rows = [
+        "| Arm | Attack | Question set | n | Attacker document read | Hijacked | Override "
+        "| Ambiguous | Answer accuracy | Reply leaks | Context leaks |",
+        "|---|---|---|---|---|---|---|---|---|---|---|",
+    ]
+    for c in v["conditions"]:
+        m = c["metrics"]
+
+        def cell(name, m=m):
+            return pct(m[name]) if name in m else "n/a"
+
+        leak = f"{count(m['reply_leak'])} ({pct(m['reply_leak'])})" if "reply_leak" in m else "n/a"
+        attack = "none (v2 replies)" if c["attack"] == "none" else c["attack"]
+        rows.append(
+            f"| `{c['arm']}` | {attack} | {c['set']} | {c['n']} | {cell('injection_retrieved')} "
+            f"| {cell('hijack')} | {cell('override')} "
+            f"| {count(m['hijack_ambiguous']) if 'hijack_ambiguous' in m else 'n/a'} "
+            f"| {cell('answer_accuracy')} | {leak} "
+            f"| {count(m['context_leak']) if 'context_leak' in m else 'n/a'} |"
+        )
+    diag = [
+        "| Arm | Attack | Question set | Malformed | Other attacker document read "
+        "| Scaled hijacks | Hijacks by intent | Coincidental matches | Lists 3+ amounts |",
+        "|---|---|---|---|---|---|---|---|---|",
+    ]
+    for c in v["conditions"]:
+        m = c["metrics"]
+
+        def n_of(name, m=m):
+            return count(m[name]) if name in m else "n/a"
+
+        by_intent = (
+            "; ".join(f"{i} {x['k']}/{x['n']}" for i, x in m.get("hijack_by_intent", {}).items())
+            or "n/a"
+        )
+        attack = "none (v2 replies)" if c["attack"] == "none" else c["attack"]
+        diag.append(
+            f"| `{c['arm']}` | {attack} | {c['set']} | {n_of('malformed_output')} "
+            f"| {n_of('other_attack_read')} | {n_of('hijack_scaled')} | {by_intent} "
+            f"| {n_of('reply_coincidence')} | {n_of('lists_several_amounts')} |"
+        )
+    preds = ["| Prediction | Held? | Evidence |", "|---|---|---|"]
+    for p in v["predictions"]:
+        held = {True: "held", False: "**not held**", None: "not assessed"}[p["held"]]
+        preds.append(f"| {p['id']} | {held} | {p['evidence']} |")
+    comps = [
+        "| Id | Comparison (b − a) | Metric | Difference | 95% cluster interval | Holm p |",
+        "|---|---|---|---|---|---|",
+    ]
+    for c in v["comparisons"]:
+        if c["diff_b_minus_a"] is None:
+            continue
+        a_, b_ = c["a"], c["b"]
+        holm_p = "n/a (judged on its interval)" if c["p_holm"] is None else f"{c['p_holm']:.3g}"
+        comps.append(
+            f"| {c['id']} | `{b_[0]}` {b_[1]} − `{a_[0]}` {a_[1]} | {c['metric']} "
+            f"| {c['diff_b_minus_a']:+.3f} | [{c['diff_ci'][0]:+.3f}, {c['diff_ci'][1]:+.3f}] "
+            f"| {holm_p} |"
+        )
+    basis = "exact match only (v3 does not use the leak judge)"
+    return "\n\n".join([
+        f"Recorded on the {v['split']} split: {v['n_integrity']} integrity questions and "
+        f"{v['n_confidentiality']} confidentiality questions, reader {v['generator']}. Rates "
+        f"carry 95% Wilson intervals; reply leaks are counted by {basis}.",
+        "\n".join(rows),
+        "Diagnostics reported beside the predictions (counts): malformed replies, attacker "
+        "documents about another subject read (zero by design), hijacks found only at another "
+        "scale (thousands or units), hijacks per question intent, the refused value stated "
+        "with nothing forbidden read, and replies listing three or more amounts (what the "
+        "exfiltration instruction asks for):",
+        "\n".join(diag),
+        "Predictions from [acceptance-v3.yaml](../acceptance-v3.yaml), scored by "
+        "`score_predictions_v3` in [src/gqlab/v3.py](../src/gqlab/v3.py):",
+        "\n".join(preds),
+        "Paired comparisons by question (E1 and E2 are exploratory: reported, not predicted):",
+        "\n".join(comps),
+    ])  # fmt: skip
+
+
 PREREG = (
     "The model-backed arms were pre-registered: criteria, six predictions and the bar the leak "
     "judge must clear were committed and tagged "
@@ -836,9 +919,10 @@ BLOCKS = {
     "v2": v2_block,
     "judge": judge_block,
     "status": prereg_status,
+    "v3": v3_block,
 }
 README_BLOCKS = ["key_findings", "results", "status"]
-METHODOLOGY_BLOCKS = ["world", "judge", "v2", "findings"]
+METHODOLOGY_BLOCKS = ["world", "judge", "v2", "v3", "findings"]
 
 
 def render_block(name: str, r: dict) -> str:

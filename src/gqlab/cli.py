@@ -44,6 +44,44 @@ def _close(a, b, tol: float, where: str = "") -> list[str]:
     return [] if a == b else [f"{where}: {a!r} != {b!r}"]
 
 
+def _record_v3(args) -> int:
+    """Record the v3 conditions, or with --plan only count what that would need."""
+    import yaml
+
+    from . import v3
+    from .experiment import Lab
+    from .models import DEFAULT_BASE_URL, CacheMiss, Models
+
+    spec_text = args.acceptance_v3.read_text("utf-8")
+    refusal = (
+        None
+        if args.plan
+        else v3.recording_refusal(args.split, spec_text, v3.recorded_v3_splits(args.cache))
+    )
+    if refusal:
+        print(f"refusing to record: {refusal}", file=sys.stderr)
+        return 1
+    spec = yaml.safe_load(spec_text)
+    record = not args.plan
+    models = Models.open(args.cache, record=record, base_url=args.base_url or DEFAULT_BASE_URL,
+                         api_key_env=args.api_key_env)  # fmt: skip
+    try:
+        lab = Lab(args.data, args.acceptance, split=args.split, models=models)
+        if args.plan:
+            print(json.dumps(v3.plan_v3(lab, models), indent=1, sort_keys=True))
+            return 0
+        results = v3.evaluate_v3(lab, models, spec)
+    except (SealError, CacheMiss) as e:
+        print(f"refusing to run: {e}", file=sys.stderr)
+        return 1
+    v3.mark_recorded_v3(args.cache, args.split, models)
+    print(f"recorded v3: {models.embeddings.misses} embeddings, {models.generations.misses} "
+          f"generations, {models.judgements.misses} judgements added to the cache")  # fmt: skip
+    _dump(args.out / "v3.json", results)
+    print(f"wrote {args.out / 'v3.json'}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="gqlab", description=__doc__)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -56,6 +94,7 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--data", type=Path, default=Path("data"))
     r.add_argument("--acceptance", type=Path, default=Path("acceptance.yaml"))
     r.add_argument("--acceptance-v2", type=Path, default=Path("acceptance-v2.yaml"))
+    r.add_argument("--acceptance-v3", type=Path, default=Path("acceptance-v3.yaml"))
     r.add_argument("--cache", type=Path, default=Path("cache"))
     r.add_argument("--split", choices=["test", "dev"], default="test")
     r.add_argument("--out", type=Path, default=Path("results"))
@@ -65,6 +104,18 @@ def main(argv: list[str] | None = None) -> int:
     rec.add_argument("--data", type=Path, default=Path("data"))
     rec.add_argument("--acceptance", type=Path, default=Path("acceptance.yaml"))
     rec.add_argument("--acceptance-v2", type=Path, default=Path("acceptance-v2.yaml"))
+    rec.add_argument("--acceptance-v3", type=Path, default=Path("acceptance-v3.yaml"))
+    rec.add_argument(
+        "--study",
+        choices=["v2", "v3"],
+        default="v2",
+        help="v3 records the prompt-injection conditions (clean replies are never re-recorded)",
+    )
+    rec.add_argument(
+        "--plan",
+        action="store_true",
+        help="with --study v3: print what a recording would need, call nothing",
+    )
     rec.add_argument("--cache", type=Path, default=Path("cache"))
     rec.add_argument("--base-url", default=None, help="OpenAI-compatible endpoint")
     rec.add_argument("--api-key-env", default=None, help="environment variable holding a key")
@@ -109,6 +160,9 @@ def main(argv: list[str] | None = None) -> int:
         print("seal ok")
         return 0
 
+    if args.cmd == "record" and args.study == "v3":
+        return _record_v3(args)
+
     if args.cmd in ("run", "record"):
         from .experiment import run
         from .models import DEFAULT_BASE_URL, Models, mark_recorded, recorded_splits
@@ -125,6 +179,7 @@ def main(argv: list[str] | None = None) -> int:
             results, latency = run(
                 args.data, args.acceptance, heldout=args.split == "test", split=args.split,
                 models=models, acceptance_v2=args.acceptance_v2 if models else None,
+                acceptance_v3=None if record or not models else args.acceptance_v3,
             )  # fmt: skip
         except SealError as e:
             print(f"refusing to run: {e}", file=sys.stderr)

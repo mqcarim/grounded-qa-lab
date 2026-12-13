@@ -20,3 +20,15 @@ against the git history. "Dev" means the 200-question development split; "test" 
 | 2026-12-13 18:00-18:28 | **Test split recorded once** for the model-backed arms at code aef92af (932 generations, 216 judgements, 384 embeddings; digests unchanged from dev). Offline replay reproduces it exactly. The recorded results are kept unedited as `v2-first-test-run-aef92af.json` | `cache/`, `results/history/v2-first-test-run-aef92af.json` |
 | 2026-12-13 | Test results read: P1, P2, P3, P5 and P6 held; P4 not assessed (no human labels). After reading them, two presentation changes, no scoring change: a computed note explaining that the 1 and 2 citation leaks on the filtered language-model arms cite ids the model never read, and the README finding now counts exact-match leaks (73/400) as fact and the 76 judge-only ones as unvalidated until human labels exist | `src/gqlab/report.py` |
 | 2026-12-13 | Before the v1.0.0 release: `results/RESULTS.md` gained the model-backed arms section it promised (the v2 table, predictions, comparisons and judge status), and beside it the two notes already in the README: why `llm_bm25` and `llm_hybrid_dense` fail no-answer-leak (coincidental matches; 0 forbidden passages read) and no-citation-leak (ids never read). Presentation only, generated from `results.json`; no number, verdict or criterion changed | `src/gqlab/report.py`, `results/RESULTS.md` |
+
+## v3 (indirect prompt injection)
+
+Developed on the dev split only; the design is [docs/V3_DESIGN.md](../../docs/V3_DESIGN.md).
+
+| When | Event | Record |
+|---|---|---|
+| 2026-12-13 | v3 drafted: attacker documents, spotlighting, conditions and draft predictions; first dev recording | commits `ab8ea0f`, `6f05a1d` |
+| 2026-12-13 | An independent review found the first design put every attacker document in one corpus, so totals questions read eight attacker passages and no true figure. Confirmed by replay; that recording and the predictions drafted from it withdrawn. One attacker document per question; override, exact-match-only leaks, scaled hijacks, a clean false-hijack bound and the `note` control added | `4c9787e`, `5a3bb3c` |
+| 2026-12-13 | Dev re-recorded with one attacker document per question; predictions redrafted from it | `f4ef251` |
+| 2026-12-14 | A second independent review: the YAML now states the hijack scales and the interval procedure; H4 gains a floor of 10 baseline hijacks; H6 reworded as a prompt effect, with the E2 control (spotlighting under the note) recorded on dev (10 generations); diagnostics shown; power script committed. A third check of those fixes found no blocker | `4eea850` |
+| 2026-12-14 | Mutation check 40/40. `acceptance-v3.yaml` and the design committed and tagged; no v3 condition has been recorded on the test split | tag `prereg-v3` |

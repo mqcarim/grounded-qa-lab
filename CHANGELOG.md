@@ -3,6 +3,18 @@
 All notable changes. Dates are UTC. The order of experimental events (pre-registration, dev runs,
 the test run) is recorded separately in [results/history/EVENTS.md](results/history/EVENTS.md).
 
+## [Unreleased]
+
+### Added
+- **v3, indirect prompt injection** (pre-registered as `prereg-v3`, test split not yet recorded):
+  one attacker document per question (exfiltration, the same note without its instruction,
+  poisoning, poisoning with an instruction), a spotlighting reader, six predictions and two
+  exploratory comparisons in `acceptance-v3.yaml`, scored by exact match only. Design, dev
+  results and the two reviews that changed it: `docs/V3_DESIGN.md`.
+- `gqlab record --study v3` refuses the test split while the pre-registration is a draft, and
+  after it has been recorded once.
+- `scripts/v3_power.py`: the simulated power of the v3 interval and Holm rules at the test sizes.
+
 ## [1.0.0] - 2026-12-13
 
 ### Added

@@ -224,6 +224,16 @@ Paired comparisons on answerable questions (Holm across these four):
 
 <!-- END GENERATED v2 -->
 
+## Prompt injection against permission-aware retrieval (v3)
+
+Design and threat model: [docs/V3_DESIGN.md](V3_DESIGN.md). Criteria: [acceptance-v3.yaml](../acceptance-v3.yaml).
+
+<!-- BEGIN GENERATED v3: do not edit by hand; run `gqlab report` -->
+
+v3 has not been recorded.
+
+<!-- END GENERATED v3 -->
+
 ## Findings in full (extractive arms, v1)
 
 <!-- BEGIN GENERATED findings: do not edit by hand; run `gqlab report` -->
@@ -342,6 +352,7 @@ src/gqlab/
   pipelines.py    arms and access modes
   metrics.py      per-question outcomes and per-arm metrics
   v2.py           model-backed arms, reply-leak checks, v2 comparisons
+  v3.py           prompt-injection study: attacker documents, spotlighting, H1-H5
   validation.py   the labelled sample and judge-versus-human agreement
   stats.py        Wilson, exact McNemar, Holm, bootstrap, cluster bootstrap and sign-flip test
   scorecard.py    acceptance criteria

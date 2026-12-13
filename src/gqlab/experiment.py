@@ -172,6 +172,7 @@ def run(
     split: str = "test",
     models: Models | None = None,
     acceptance_v2: Path | None = None,
+    acceptance_v3: Path | None = None,
     extras: dict | None = None,
 ) -> tuple[dict, dict]:
     lab = Lab(data, acceptance, split=split, models=models)
@@ -299,6 +300,18 @@ def run(
         results["v2"]["predictions"] = v2.score_predictions(
             results["arms"], results["v2"]["comparisons"], jv
         )
+        if acceptance_v3 is not None and acceptance_v3.exists():
+            from . import v3
+
+            cache_dir = models.generations.path.parent
+            if split in v3.recorded_v3_splits(cache_dir):
+                import yaml
+
+                results["v3"] = v3.evaluate_v3(
+                    lab,
+                    models,
+                    yaml.safe_load(acceptance_v3.read_text("utf-8")),
+                )
         if extras is not None:
             extras["judged"] = judged  # per-question judge rows, for building the labelled sample
             extras["lab"] = lab
