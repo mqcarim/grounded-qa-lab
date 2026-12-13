@@ -592,6 +592,21 @@ def plan_v3(lab, models: Models) -> dict:
 # Manifest --------------------------------------------------------------------------------------
 
 
+def recording_refusal(split: str, spec_text: str, recorded: list[str]) -> str | None:
+    """Why recording v3 on this split must not go ahead, or None. The test split is recorded once,
+    and only after acceptance-v3.yaml stops being a draft (it is committed and tagged first)."""
+    if split != "test":
+        return None
+    first_line = spec_text.splitlines()[0] if spec_text.strip() else "DRAFT (empty)"
+    if "DRAFT" in first_line:
+        return (
+            "acceptance-v3.yaml is still a draft: pre-register (tag prereg-v3) before the test run"
+        )
+    if "test" in recorded:
+        return "v3 was already recorded on the test split; it is recorded once (use `gqlab run`)"
+    return None
+
+
 def recorded_v3_splits(cache_dir: Path) -> list[str]:
     path = cache_dir / "manifest.json"
     if not path.exists():

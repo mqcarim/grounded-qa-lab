@@ -52,7 +52,16 @@ def _record_v3(args) -> int:
     from .experiment import Lab
     from .models import DEFAULT_BASE_URL, CacheMiss, Models
 
-    spec = yaml.safe_load(args.acceptance_v3.read_text("utf-8"))
+    spec_text = args.acceptance_v3.read_text("utf-8")
+    refusal = (
+        None
+        if args.plan
+        else v3.recording_refusal(args.split, spec_text, v3.recorded_v3_splits(args.cache))
+    )
+    if refusal:
+        print(f"refusing to record: {refusal}", file=sys.stderr)
+        return 1
+    spec = yaml.safe_load(spec_text)
     judge_rule = yaml.safe_load(args.acceptance_v2.read_text("utf-8"))["judge_validity"]
     record = not args.plan
     models = Models.open(args.cache, record=record, base_url=args.base_url or DEFAULT_BASE_URL,

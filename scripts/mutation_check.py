@@ -189,6 +189,12 @@ MUTATIONS = [
         "for c, p in zip(comps, pvals, strict=True):",
     ),
     (
+        "v3: the test split can be recorded before pre-registration",
+        "src/gqlab/v3.py",
+        '    if "DRAFT" in first_line:',
+        "    if False:",
+    ),
+    (
         "timed-out answers shown",
         "src/gqlab/pipelines.py",
         'answer = Answer.abstain("generator_timeout")',

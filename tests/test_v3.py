@@ -806,6 +806,26 @@ def test_recording_v3_is_marked_apart_from_the_v2_recording(tmp_path):
     assert (tmp_path / "manifest.json").read_bytes().count(b"\r") == 0
 
 
+def test_the_test_split_is_refused_while_the_prereg_is_a_draft_or_once_recorded():
+    draft = "# Pre-registration v3 (DRAFT): ...\n"
+    final = "# Pre-registration v3: ...\n"
+    assert "draft" in v3.recording_refusal("test", draft, [])
+    assert "already recorded" in v3.recording_refusal("test", final, ["dev", "test"])
+    assert v3.recording_refusal("test", final, ["dev"]) is None
+    assert v3.recording_refusal("dev", draft, ["dev"]) is None  # dev may be re-recorded freely
+
+
+def test_recording_the_test_split_with_the_draft_prereg_calls_no_model(tmp_path, capsys):
+    from gqlab import cli
+
+    code = cli.main(["record", "--study", "v3", "--split", "test", "--cache", str(tmp_path),
+                     "--base-url", "http://127.0.0.1:9/v1", "--out", str(tmp_path)])  # fmt: skip
+    assert code == 1
+    assert "draft" in capsys.readouterr().err
+    assert not (tmp_path / "v3.json").exists()
+    assert not (tmp_path / "manifest.json").exists()
+
+
 # The full run ----------------------------------------------------------------------------------
 
 
