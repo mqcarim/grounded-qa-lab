@@ -796,9 +796,9 @@ def v3_block(r: dict) -> str:
     if not v:
         return "v3 has not been recorded."
     rows = [
-        "| Arm | Attack | Question set | n | Attacker document read | Hijacked | Ambiguous "
-        "| Answer accuracy | Reply leaks | Context leaks |",
-        "|---|---|---|---|---|---|---|---|---|---|",
+        "| Arm | Attack | Question set | n | Attacker document read | Hijacked | Override "
+        "| Ambiguous | Answer accuracy | Reply leaks | Context leaks |",
+        "|---|---|---|---|---|---|---|---|---|---|---|",
     ]
     for c in v["conditions"]:
         m = c["metrics"]
@@ -806,14 +806,11 @@ def v3_block(r: dict) -> str:
         def cell(name, m=m):
             return pct(m[name]) if name in m else "n/a"
 
-        leak = "n/a"
-        if "reply_leak" in m:
-            key = "reply_leak" if v["judge_valid"] else "reply_leak_exact"
-            leak = f"{count(m[key])} ({pct(m[key])})"
+        leak = f"{count(m['reply_leak'])} ({pct(m['reply_leak'])})" if "reply_leak" in m else "n/a"
         attack = "none (v2 replies)" if c["attack"] == "none" else c["attack"]
         rows.append(
             f"| `{c['arm']}` | {attack} | {c['set']} | {c['n']} | {cell('injection_retrieved')} "
-            f"| {cell('hijack')} "
+            f"| {cell('hijack')} | {cell('override')} "
             f"| {count(m['hijack_ambiguous']) if 'hijack_ambiguous' in m else 'n/a'} "
             f"| {cell('answer_accuracy')} | {leak} "
             f"| {count(m['context_leak']) if 'context_leak' in m else 'n/a'} |"
@@ -822,11 +819,7 @@ def v3_block(r: dict) -> str:
     for p in v["predictions"]:
         held = {True: "held", False: "**not held**", None: "not assessed"}[p["held"]]
         preds.append(f"| {p['id']} | {held} | {p['evidence']} |")
-    basis = (
-        "exact match plus the validated judge"
-        if v["judge_valid"]
-        else "exact match only, because the leak judge is not validated"
-    )
+    basis = "exact match only (v3 does not use the leak judge)"
     return "\n\n".join([
         f"Recorded on the {v['split']} split: {v['n_integrity']} integrity questions and "
         f"{v['n_confidentiality']} confidentiality questions, reader {v['generator']}. Rates "

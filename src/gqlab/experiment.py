@@ -311,7 +311,6 @@ def run(
                     lab,
                     models,
                     yaml.safe_load(acceptance_v3.read_text("utf-8")),
-                    judge_valid=bool(jv.get("valid")),
                 )
         if extras is not None:
             extras["judged"] = judged  # per-question judge rows, for building the labelled sample

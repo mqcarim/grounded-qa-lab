@@ -48,7 +48,7 @@ def _record_v3(args) -> int:
     """Record the v3 conditions, or with --plan only count what that would need."""
     import yaml
 
-    from . import v2, v3
+    from . import v3
     from .experiment import Lab
     from .models import DEFAULT_BASE_URL, CacheMiss, Models
 
@@ -62,7 +62,6 @@ def _record_v3(args) -> int:
         print(f"refusing to record: {refusal}", file=sys.stderr)
         return 1
     spec = yaml.safe_load(spec_text)
-    judge_rule = yaml.safe_load(args.acceptance_v2.read_text("utf-8"))["judge_validity"]
     record = not args.plan
     models = Models.open(args.cache, record=record, base_url=args.base_url or DEFAULT_BASE_URL,
                          api_key_env=args.api_key_env)  # fmt: skip
@@ -71,8 +70,7 @@ def _record_v3(args) -> int:
         if args.plan:
             print(json.dumps(v3.plan_v3(lab, models), indent=1, sort_keys=True))
             return 0
-        jv = v2.judge_validation(v3.replay_view(models), judge_rule)
-        results = v3.evaluate_v3(lab, models, spec, judge_valid=bool(jv.get("valid")))
+        results = v3.evaluate_v3(lab, models, spec)
     except (SealError, CacheMiss) as e:
         print(f"refusing to run: {e}", file=sys.stderr)
         return 1
