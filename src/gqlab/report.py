@@ -892,6 +892,12 @@ def results_md(r: dict) -> str:
         "## Synthetic world",
         world_table(r),
     ]
+    if _has_v2(r):
+        parts[parts.index("## Summary by arm") : parts.index("## Summary by arm")] = [
+            "## Model-backed arms (v2, pre-registered)",
+            v2_block(r),
+            judge_block(r),
+        ]
     return "\n\n".join(parts) + "\n"
 
 
