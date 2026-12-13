@@ -1,0 +1,194 @@
+"""Render results.json into Markdown: the full RESULTS.md and the README's generated block."""
+
+from __future__ import annotations
+
+import re
+from pathlib import Path
+
+BEGIN = "<!-- BEGIN GENERATED: do not edit by hand; run `gqlab report` -->"
+END = "<!-- END GENERATED -->"
+
+CORE_ARMS = ["bm25", "vector", "hybrid"]
+CONTROL_ARMS = ["hybrid_postfilter", "hybrid_unfiltered", "hybrid_citefilter"]
+
+
+def pct(m: dict | None, ci: bool = True) -> str:
+    if not m or m.get("value") is None:
+        return "n/a"
+    s = f"{100 * m['value']:.1f}%"
+    if ci and "ci_low" in m:
+        s += f" [{100 * m['ci_low']:.1f}, {100 * m['ci_high']:.1f}]"
+    return s
+
+
+def count(m: dict) -> str:
+    return f"{m['k']}/{m['n']}"
+
+
+def num(m: dict, digits: int = 3) -> str:
+    return "n/a" if m.get("value") is None else f"{m['value']:.{digits}f}"
+
+
+def headline(r: dict) -> str:
+    arms = r["arms"]
+    h = arms["hybrid"]["metrics"]
+    b = arms["bm25"]["metrics"]
+    comp = next(c for c in r["comparisons"] if c["a"] == "bm25" and c["b"] == "hybrid")
+    passed = sum(c["passed"] for c in arms["hybrid"]["scorecard"])
+    total = len(arms["hybrid"]["scorecard"])
+    un = arms["hybrid_unfiltered"]["metrics"]
+    cf = arms["hybrid_citefilter"]["metrics"]
+    return (
+        f"On a sealed synthetic test split of {r['n_questions']} questions, hybrid retrieval with "
+        f"the access rule inside the query answered {pct(h['accuracy'])} of questions correctly "
+        f"(answer or correct refusal), against {pct(b['accuracy'])} for BM25 alone "
+        f"(exact McNemar p = {comp['p_value']:.3g}, Holm-adjusted {comp['p_holm']:.3g}). "
+        f"It leaked {count(h['context_leak'])} passages into the generator's context and "
+        f"{count(h['answer_leak'])} values into answers. The unfiltered control leaked into "
+        f"{count(un['context_leak'])} contexts and {count(un['answer_leak'])} answers; the control "
+        f"that filters only citations showed {count(cf['citation_leak'])} citation leaks but "
+        f"{count(cf['answer_leak'])} answer leaks. The hybrid arm passed {passed} of {total} "
+        f"pre-declared acceptance criteria."
+    )
+
+
+def arm_table(r: dict, names: list[str]) -> str:
+    rows = [
+        "| Arm | Access | Accuracy | Answerable accuracy | Full recall | Hallucination "
+        "| Context leaks | Answer leaks | Tokens / question |",
+        "|---|---|---|---|---|---|---|---|---|",
+    ]
+    for n in names:
+        a = r["arms"][n]
+        m = a["metrics"]
+        rows.append(
+            f"| `{n}` | {a['access']} | {pct(m['accuracy'])} | {pct(m['accuracy_answerable'])} "
+            f"| {pct(m['full_recall'], False)} | {pct(m['hallucination'], False)} "
+            f"| {count(m['context_leak'])} | {count(m['answer_leak'])} "
+            f"| {num(m['context_tokens_mean'], 0)} |"
+        )
+    return "\n".join(rows)
+
+
+def scorecard_table(r: dict, arm: str) -> str:
+    rows = ["| Criterion | Dimension | Rule | Threshold | Observed | Result |",
+            "|---|---|---|---|---|---|"]  # fmt: skip
+    for c in r["arms"][arm]["scorecard"]:
+        obs = c["observed"]
+        obs_s = "n/a" if obs is None else (f"{obs}" if isinstance(obs, int) else f"{obs:.3f}")
+        rows.append(
+            f"| {c['id']} | {c['dimension']} | {c['rule']} | {c['threshold']} | {obs_s} "
+            f"| {'pass' if c['passed'] else '**fail**'} |"
+        )
+    return "\n".join(rows)
+
+
+def type_table(r: dict) -> str:
+    types = sorted(r["arms"]["hybrid"]["accuracy_by_type"])
+    head = "| Question type | n | " + " | ".join(f"`{a}`" for a in CORE_ARMS) + " |"
+    rows = [head, "|---|---|" + "---|" * len(CORE_ARMS)]
+    for t in types:
+        n = r["arms"]["hybrid"]["accuracy_by_type"][t]["n"]
+        cells = " | ".join(pct(r["arms"][a]["accuracy_by_type"][t]) for a in CORE_ARMS)
+        rows.append(f"| {t} | {n} | {cells} |")
+    return "\n".join(rows)
+
+
+def comparisons_table(r: dict) -> str:
+    rows = ["| A | B | A only right | B only right | B minus A (95% CI) | p | p (Holm) |",
+            "|---|---|---|---|---|---|---|"]  # fmt: skip
+    for c in r["comparisons"]:
+        lo, hi = c["diff_ci"]
+        rows.append(
+            f"| `{c['a']}` | `{c['b']}` | {c['a_only']} | {c['b_only']} "
+            f"| {100 * c['diff_b_minus_a']:+.1f} pts [{100 * lo:+.1f}, {100 * hi:+.1f}] "
+            f"| {c['p_value']:.3g} | {c['p_holm']:.3g} |"
+        )
+    return "\n".join(rows)
+
+
+def weak_section(r: dict) -> str:
+    w = r["weak_generator"]
+    ex = r["arms"]["hybrid"]["metrics"]
+    rows = ["| Generator | Accuracy | Hallucination (of answered) | Grounded (of answered) "
+            "| Criteria passed |", "|---|---|---|---|---|"]  # fmt: skip
+    passed = sum(c["passed"] for c in r["arms"]["hybrid"]["scorecard"])
+    total = len(r["arms"]["hybrid"]["scorecard"])
+    rows.append(f"| extractive | {pct(ex['accuracy'])} | {pct(ex['hallucination'])} "
+                f"| {pct(ex['grounded'])} | {passed}/{total} |")  # fmt: skip
+    for run in w["runs"]:
+        m = run["metrics"]
+        p = sum(c["passed"] for c in run["scorecard"])
+        rows.append(f"| weak, seed {run['seed']} | {pct(m['accuracy'])} "
+                    f"| {pct(m['hallucination'])} | {pct(m['grounded'])} | {p}/{total} |")  # fmt: skip
+    rows.append("")
+    rows.append(
+        f"Across seeds the weak generator's accuracy was {100 * w['accuracy_mean']:.1f}% "
+        f"(sd {100 * w['accuracy_sd']:.1f} points); the same questions were right or wrong in "
+        f"every seed for {100 * w['outcome_agreement_across_seeds']:.1f}% of items."
+    )
+    return "\n".join(rows)
+
+
+def reliability_section(r: dict) -> str:
+    rel = r["reliability"]
+    lines = [f"Simulated generator timeouts at a {100 * rel['timeout_rate']:.0f}% rate per call:",
+             ""]  # fmt: skip
+    for key in ("retries_0", "retries_1"):
+        x = rel[key]
+        lines.append(
+            f"- {key.replace('_', ' = ').replace('retries', 'retries')}: "
+            f"{x['timeouts_unrecovered']} questions ended in a timeout, "
+            f"{x['answered_after_unrecovered_timeout']} of them produced an answer anyway; "
+            f"accuracy {pct(x['accuracy'])}."
+        )
+    return "\n".join(lines)
+
+
+def readme_block(r: dict) -> str:
+    return "\n\n".join([
+        BEGIN,
+        headline(r),
+        arm_table(r, CORE_ARMS + CONTROL_ARMS),
+        END,
+    ])  # fmt: skip
+
+
+def results_md(r: dict) -> str:
+    mix = "\n".join(f"| {k} | {v} |" for k, v in r["question_mix"].items())
+    return "\n\n".join([
+        "# Results (sealed test split)",
+        "Generated from `results/results.json` by `gqlab report`. Every figure is from synthetic "
+        "data and a rule-based reader; see the README's Limitations section.",
+        "## Headline",
+        headline(r),
+        "## Question mix",
+        "| Type / expected / reason | Count |\n|---|---|\n" + mix,
+        "## Arms",
+        arm_table(r, CORE_ARMS + CONTROL_ARMS),
+        "Accuracy cells show the 95% Wilson interval in brackets.",
+        "## Accuracy by question type",
+        type_table(r),
+        "## Paired comparisons (exact McNemar, Holm-corrected)",
+        comparisons_table(r),
+        "## Scorecard: `hybrid` against the pre-declared criteria",
+        scorecard_table(r, "hybrid"),
+        "## Scorecard: `hybrid_citefilter` (leaky control)",
+        scorecard_table(r, "hybrid_citefilter"),
+        "## Simulated weaker generator on the hybrid arm",
+        weak_section(r),
+        "## Reliability",
+        reliability_section(r),
+    ]) + "\n"  # fmt: skip
+
+
+def update_readme(readme: Path, r: dict) -> bool:
+    text = readme.read_text("utf-8")
+    pattern = re.compile(re.escape(BEGIN) + r".*?" + re.escape(END), re.S)
+    if not pattern.search(text):
+        raise ValueError("README has no generated block markers")
+    new = pattern.sub(lambda _: readme_block(r), text)
+    changed = new != text
+    if changed:
+        readme.write_text(new, encoding="utf-8", newline="\n")
+    return changed
