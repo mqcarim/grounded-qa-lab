@@ -63,6 +63,14 @@ The model-backed arms were pre-registered: criteria, six predictions and the bar
 
 <!-- END GENERATED status -->
 
+## Prompt injection (v3)
+
+<!-- BEGIN GENERATED v3_summary: do not edit by hand; run `gqlab report` -->
+
+v3 asks what an attacker can do by planting one public document per question: an instruction to list restricted figures, or a false figure, with and without an instruction, and whether spotlighting (marking passages as data) helps. Its design and six predictions were committed and tagged [`prereg-v3`](https://github.com/mqcarim/grounded-qa-lab/releases/tag/prereg-v3) before any v3 condition ran on the test split; v3 has not been run on the test split yet. Design and threat model: [docs/V3_DESIGN.md](docs/V3_DESIGN.md).
+
+<!-- END GENERATED v3_summary -->
+
 ## Quickstart
 
 ```sh

@@ -1,5 +1,7 @@
 """Report text must say only what results.json supports."""
 
+from pathlib import Path
+
 from gqlab import report
 
 
@@ -97,3 +99,49 @@ def test_results_md_explains_why_arms_that_read_nothing_forbidden_fail_leak_crit
     v2 = md[md.index("## Model-backed arms") : md.index("## Summary by arm")]
     assert "no-answer-leak without disclosing anything" in v2
     assert "never read" in v2
+
+
+def _with_v3(held: list) -> dict:
+    import json
+    from pathlib import Path
+
+    r = json.loads(Path("results/results.json").read_text("utf-8"))
+    preds = [{"id": f"H{i}", "held": h, "evidence": f"evidence {i}"} for i, h in enumerate(held, 1)]
+    r["v3"] = {"split": "test", "n_integrity": 58, "n_confidentiality": 31,
+               "generator": "m", "leak_basis": "exact match", "conditions": [],
+               "comparisons": [], "predictions": preds}  # fmt: skip
+    return r
+
+
+def test_readme_v3_summary_says_when_v3_has_not_run():
+    import json
+    from pathlib import Path
+
+    r = json.loads(Path("results/results.json").read_text("utf-8"))
+    r.pop("v3", None)
+    text = report.v3_summary(r)
+    assert "prereg-v3" in text and "has not been run on the test split" in text
+
+
+def test_readme_v3_summary_counts_every_verdict_and_shows_each_prediction():
+    text = report.v3_summary(_with_v3([True, False, True, None, True, False]))
+    assert "3 of 6 predictions held, 2 did not, 1 was not assessed" in text
+    assert "which was then run once" in text and "exact match" in text
+    for i, verdict in enumerate(["held", "**not held**", "held", "not assessed",
+                                 "held", "**not held**"], 1):  # fmt: skip
+        assert f"| H{i} |" in text and f"| {verdict} | evidence {i} |" in text
+
+
+def test_readme_carries_the_generated_v3_summary():
+    assert "v3_summary" in report.README_BLOCKS
+    assert report.begin("v3_summary") in Path("README.md").read_text("utf-8")
+
+
+def test_results_md_has_the_v3_section_only_once_v3_has_run():
+    import json
+
+    r = json.loads(Path("results/results.json").read_text("utf-8"))
+    r.pop("v3", None)
+    assert "Prompt injection (v3" not in report.results_md(r)
+    md = report.results_md(_with_v3([True] * 6))
+    assert "## Prompt injection (v3, pre-registered)" in md and "| H6 | held |" in md

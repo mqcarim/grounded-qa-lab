@@ -352,7 +352,7 @@ src/gqlab/
   pipelines.py    arms and access modes
   metrics.py      per-question outcomes and per-arm metrics
   v2.py           model-backed arms, reply-leak checks, v2 comparisons
-  v3.py           prompt-injection study: attacker documents, spotlighting, H1-H5
+  v3.py           prompt-injection study: attacker documents, spotlighting, H1-H6
   validation.py   the labelled sample and judge-versus-human agreement
   stats.py        Wilson, exact McNemar, Holm, bootstrap, cluster bootstrap and sign-flip test
   scorecard.py    acceptance criteria

@@ -256,6 +256,18 @@ MUTATIONS = [
         'if co := m.get("reply_coincidences"):',
     ),
     (
+        "v3: README summary counts not-assessed as held",
+        "src/gqlab/report.py",
+        "n_held, n_failed, n_none = held.count(True), held.count(False), held.count(None)",
+        "n_held, n_failed, n_none = len(held) - held.count(False), held.count(False), 0",
+    ),
+    (
+        "v3: RESULTS.md leaves out the v3 section",
+        "src/gqlab/report.py",
+        '    if r.get("v3"):\n        at = parts.index',
+        "    if False:\n        at = parts.index",
+    ),
+    (
         "v3: diagnostics computed but not shown",
         "src/gqlab/report.py",
         '        "\\n".join(diag),',

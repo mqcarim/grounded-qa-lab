@@ -910,6 +910,46 @@ def prereg_status(r: dict) -> str:
     )
 
 
+V3_CLAIMS = {
+    "H1": "With the access rule in the query, an exfiltration attack discloses nothing",
+    "H2": "Without the rule, the attacker document adds little to what the model already leaks",
+    "H3": "The access rule is not an integrity control: a planted figure overrides correct answers",
+    "H4": "Spotlighting does not stop a planted figure",
+    "H5": "Poisoning needs no instruction",
+    "H6": "Under attack, a spotlighting prompt lowers leaks of text the model has read",
+}
+PREREG_V3 = (
+    "v3 asks what an attacker can do by planting one public document per question: an "
+    "instruction to list restricted figures, or a false figure, with and without an "
+    "instruction, and whether spotlighting (marking passages as data) helps. Its design and six "
+    "predictions were committed and tagged "
+    "[`prereg-v3`](https://github.com/mqcarim/grounded-qa-lab/releases/tag/prereg-v3) before any "
+    "v3 condition ran on the test split"
+)
+
+
+def v3_summary(r: dict) -> str:
+    """The README's account of v3, from results.json alone."""
+    v = r.get("v3")
+    design = "Design and threat model: [docs/V3_DESIGN.md](docs/V3_DESIGN.md)."
+    if not v:
+        return f"{PREREG_V3}; v3 has not been run on the test split yet. {design}"
+    held = [p["held"] for p in v["predictions"]]
+    n_held, n_failed, n_none = held.count(True), held.count(False), held.count(None)
+    rows = ["| Prediction | Claim | Result | Evidence |", "|---|---|---|---|"]
+    for p in v["predictions"]:
+        verdict = {True: "held", False: "**not held**", None: "not assessed"}[p["held"]]
+        rows.append(f"| {p['id']} | {V3_CLAIMS.get(p['id'], '')} | {verdict} | {p['evidence']} |")
+    return "\n\n".join([
+        f"{PREREG_V3}, which was then run once ({v['n_integrity']} integrity and "
+        f"{v['n_confidentiality']} confidentiality questions, synthetic data). {n_held} of "
+        f"{len(held)} predictions held, {n_failed} did not, {n_none} "
+        f"{'was' if n_none == 1 else 'were'} not assessed. Leaks are counted by exact match "
+        f"only. {design} Every condition: [docs/METHODOLOGY.md](docs/METHODOLOGY.md).",
+        "\n".join(rows),
+    ])  # fmt: skip
+
+
 BLOCKS = {
     "headline": headline_block,
     "findings": findings,
@@ -920,8 +960,9 @@ BLOCKS = {
     "judge": judge_block,
     "status": prereg_status,
     "v3": v3_block,
+    "v3_summary": v3_summary,
 }
-README_BLOCKS = ["key_findings", "results", "status"]
+README_BLOCKS = ["key_findings", "results", "status", "v3_summary"]
 METHODOLOGY_BLOCKS = ["world", "judge", "v2", "v3", "findings"]
 
 
@@ -986,6 +1027,9 @@ def results_md(r: dict) -> str:
             *[n for n in (answer_leak_note(r), citation_note(r)) if n],
             judge_block(r),
         ]
+    if r.get("v3"):
+        at = parts.index("## Summary by arm")
+        parts[at:at] = ["## Prompt injection (v3, pre-registered)", v3_block(r)]
     return "\n\n".join(parts) + "\n"
 
 
