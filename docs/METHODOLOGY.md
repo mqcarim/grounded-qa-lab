@@ -13,6 +13,25 @@ countries are generated. Contracts name their contractor by its full name, an ab
 short form or a misspelling, so the corpus has the name variation real records have.
 
 <!-- BEGIN GENERATED world: do not edit by hand; run `gqlab report` -->
+
+| Entity | Count |
+|---|---|
+| contractors | 30 |
+| contracts | 110 |
+| disbursements | 329 |
+| integrity referrals | 8 |
+| principals | 6 |
+| projects | 40 |
+| regions | 8 |
+| safeguard reviews | 29 |
+| sites | 83 |
+
+| Document classification | Documents | Passages |
+|---|---|---|
+| internal | 178 | 426 |
+| public | 264 | 414 |
+| restricted | 8 | 16 |
+
 <!-- END GENERATED world -->
 
 **Access rule**, evaluated in order: an explicit deny refuses; an explicit allow grants; public
@@ -132,6 +151,9 @@ labeller sees neither verdict nor source, in a shuffled order, through a self-co
 page (`validation/label.html`).
 
 <!-- BEGIN GENERATED judge: do not edit by hand; run `gqlab report` -->
+
+The leak judge has not been run on the test split yet.
+
 <!-- END GENERATED judge -->
 
 ## Criteria, predictions and statistics
@@ -149,9 +171,28 @@ page (`validation/label.html`).
   only, because it treats repeated questions as independent.
 - The order of events is recorded in [results/history/EVENTS.md](../results/history/EVENTS.md).
 
-## Findings in full
+## Model-backed arms: results, predictions and comparisons
+
+<!-- BEGIN GENERATED v2: do not edit by hand; run `gqlab report` -->
+
+The model-backed arms have not been run on the test split yet.
+
+<!-- END GENERATED v2 -->
+
+## Findings in full (extractive arms, v1)
 
 <!-- BEGIN GENERATED findings: do not edit by hand; run `gqlab report` -->
+
+1. **Access filtering held; filtering citations is not access control.** No arm that applies the access rule leaked into a context, a citation or an answer. Without the rule, 270/400 questions put forbidden passages in front of the generator and 64/400 answers disclosed something forbidden, counting partial sums of forbidden figures. Filtering only the citations shown to the user left 0/400 citation leaks and 64/400 answer leaks.
+2. **Grounded is not the same as correct.** Fused retrieval gave 7/179 wrong answers (7 of them aggregation questions), yet 100.0% of its answers were derivable from their own citations and 0.0% were hallucinated. When retrieval returns only some of the passages a total needs, the reader sums what it has: every figure is real and the total is wrong. A grounding check alone passes all of these; the wrong-answer criterion does not.
+3. **Refusals are nearly free once the access rule is applied, so they are reported apart.** A baseline that never answers scores 100.0% on refusals and 37.8% on all questions combined, passing 5 criteria, failing 2 and leaving 3 with nothing to judge. Hence the headline is answer accuracy, and a count of criteria passed means little on its own.
+4. **Fusing with a weak branch hurt (a negative result, with limits).** Equal-weight reciprocal rank fusion with the hashing-vector branch changed answer accuracy by -23.7 points against BM25 alone (95% cluster interval -30.0 to -17.7; cluster sign-flip test, Holm-adjusted p ≤ 0.00015, the smallest value this test can give). BM25 is near its ceiling here because most questions carry a unique identifier or invented name, and the vector branch is lexical, not a learned embedding. The lesson is to evaluate each branch before fusing, not that hybrid retrieval is worse.
+5. **Post-filtering starves retrieval; over-fetching largely repairs it.** Retrieving 8 and then filtering returned fewer than 8 passages in 57.8% of retrievals; fetching 24 first gave 0.6%. Answer accuracy was 68.7% and 69.1%, against 69.1% with the rule in the query.
+6. **The checks catch a simulated unreliable model.** The extractive reader cannot state a value it did not read. The seeded weak generator's hallucination rate ranged from 24.0% to 33.3% over 5 seeds; in every seed it failed grounded-answers, low-hallucination, refuse-not-permitted and refuse-unanswerable, which the extractive reader on the same arm passes.
+7. **A retry buys back accuracy at a measurable cost.** With 20% of generator calls timing out after retrieval, no retry left 76 questions unanswered (answer accuracy 55.8%); one retry left 11 (68.3%) and read 18% more context tokens per question. No timed-out question showed an answer or a citation.
+8. **Name variants: the reader's matcher is the ceiling more than retrieval.** For BM25, misspellings were answered 16/16, abbreviations 7/11 and short forms 6/15. Of the 13 failures, 11 had the right profile in the generator's context: short forms fall below the reader's string-similarity threshold, and abbreviations fail when no profile mentions them. Entity resolution (milestone 2) targets both.
+9. **The ordering held on a second world** generated from another seed and not used while developing the reader: answer accuracy was 91.8% for `bm25`, 51.3% for `vector` and 62.9% for `hybrid`, with no leaks.
+
 <!-- END GENERATED findings -->
 
 ## Changes made after the first test-split run (v1)
@@ -202,7 +243,7 @@ The suite is built to fail when the thing it checks is broken:
 - **Data.** Byte-identical regeneration from the seed; the seal rejects a one-word edit; dev and
   test use disjoint phrasing templates.
 
-[scripts/mutation_check.py](../scripts/mutation_check.py) breaks the code in sixteen places and fails
+[scripts/mutation_check.py](../scripts/mutation_check.py) breaks the code in seventeen places and fails
 unless the suite catches every one, after first running the unmutated suite as a control. CI runs
 it on every push, along with lint, the tests, the seal, a full benchmark replay compared with the
 committed results at a tolerance of 1e-6, and a check that the README, RESULTS.md and this page
@@ -283,6 +324,11 @@ fictional.
   *Journal of the American Statistical Association*, 22(158).
 - McNemar, Q. (1947). Note on the sampling error of the difference between correlated
   proportions or percentages. *Psychometrika*, 12(2).
+- Dietterich, T. G. (1998). Approximate Statistical Tests for Comparing Supervised Classification
+  Learning Algorithms. *Neural Computation*, 10(7).
+- Edge, D. et al. (2024). From Local to Global: A Graph RAG Approach to Query-Focused
+  Summarization. arXiv:2404.16130.
+- Mitchell, M. et al. (2019). Model Cards for Model Reporting. *FAT\**.
 - Holm, S. (1979). A simple sequentially rejective multiple test procedure. *Scandinavian Journal
   of Statistics*, 6(2).
 - Davison, A. C. and Hinkley, D. V. (1997). *Bootstrap Methods and their Application*. Cambridge

@@ -25,7 +25,7 @@ the test run) is recorded separately in [results/history/EVENTS.md](results/hist
 - `acceptance-v2.yaml`: criteria and six predictions for the new arms, committed and tagged
   `prereg-v2` before any of them ran on the test split.
 - `docs/METHODOLOGY.md`, `CITATION.cff`, this changelog, and a `dev` optional-dependency group.
-- Seven new mutations in `scripts/mutation_check.py` (sixteen in all).
+- Eight new mutations in `scripts/mutation_check.py` (seventeen in all).
 
 ### Changed
 - README rewritten around the results; method, limitations and history moved to

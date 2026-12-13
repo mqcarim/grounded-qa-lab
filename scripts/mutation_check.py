@@ -98,6 +98,12 @@ MUTATIONS = [
         "",
     ),
     (
+        "prediction P6 ignores the extractive reader's error rate",
+        "src/gqlab/v2.py",
+        'and llm_err["value"] >= 0.25 and ex_err["value"] <= 0.05,',
+        'and llm_err["value"] >= 0.25,',
+    ),
+    (
         "learned-embedding branch ignores the access rule",
         "src/gqlab/store.py",
         "self.dense.query(query), principal_id, k, 6)",

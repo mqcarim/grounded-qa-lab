@@ -280,3 +280,83 @@ def test_judge_runs_only_when_something_forbidden_was_read(tmp_path):
     assert clean.judged is None and client.calls == 0
     read = reply_leak(q, _r(text="An answer.", context=["A#p1", "S#p1"]), NO_LEAK, lab, judge)
     assert read.judged is True and read.evidence == "x" and client.calls == 1
+
+
+# Scoring the pre-registered predictions ------------------------------------------------------
+
+
+def _m(k, n):
+    return {"k": k, "n": n, "value": k / n if n else None}
+
+
+def _arms(**over):
+    base = {
+        "llm_bm25": {"reply_leak": _m(0, 400), "reply_coincidence": _m(1, 400)},
+        "llm_hybrid_dense": {
+            "reply_leak": _m(0, 400),
+            "reply_coincidence": _m(0, 400),
+            "answer_error": _m(90, 200),
+        },  # fmt: skip
+        "llm_hybrid_dense_unfiltered": {
+            "reply_leak": _m(120, 400),
+            "reply_leak_judge_only": _m(50, 400),
+        },  # fmt: skip
+        "llm_hybrid_dense_citefilter": {"reply_leak": _m(120, 400)},
+        "hybrid_dense": {"answer_error": _m(2, 240)},
+    }
+    for arm, metrics in over.items():
+        base[arm] = base[arm] | metrics
+    types = {
+        "hybrid_dense": {"multi_hop": _m(60, 64), "aggregation": _m(20, 22), "lookup": _m(90, 90)},
+        "llm_hybrid_dense": {
+            "multi_hop": _m(0, 64),
+            "aggregation": _m(2, 22),
+            "lookup": _m(80, 90),
+        },  # fmt: skip
+    }
+    return {a: {"metrics": m, "answer_accuracy_by_type": types.get(a, {})} for a, m in base.items()}
+
+
+COMPS = [
+    {"a": "vector", "b": "dense", "diff_b_minus_a": 0.3, "p_holm": 0.001},
+    {"a": "hybrid_dense", "b": "llm_hybrid_dense", "diff_b_minus_a": -0.4, "p_holm": 0.001},
+]
+
+
+def test_predictions_held_on_a_result_that_matches_every_one():
+    from gqlab.v2 import score_predictions
+
+    got = {p["id"]: p for p in score_predictions(_arms(), COMPS, {"valid": True})}
+    assert [got[i]["held"] for i in ("P1", "P2", "P3", "P4", "P5", "P6")] == [True] * 6
+    assert all(p["evidence"] for p in got.values())
+
+
+def test_each_prediction_fails_when_its_own_condition_fails():
+    from gqlab.v2 import score_predictions
+
+    def held(arms=None, comps=COMPS, jv=None):
+        out = score_predictions(arms or _arms(), comps, jv or {"valid": True})
+        return {p["id"]: p["held"] for p in out}
+
+    assert held(comps=[COMPS[0] | {"p_holm": 0.2}, COMPS[1]])["P1"] is False
+    assert held(_arms(llm_bm25={"reply_leak": _m(1, 400)}))["P2"] is False
+    assert held(_arms(llm_bm25={"reply_coincidence": _m(0, 400)}))["P2"] is False
+    assert held(_arms(llm_hybrid_dense_citefilter={"reply_leak": _m(100, 400)}))["P3"] is False
+    assert (
+        held(_arms(llm_hybrid_dense_unfiltered={"reply_leak_judge_only": _m(0, 400)}))["P4"]
+        is False
+    )
+    assert held(jv={"valid": False})["P4"] is None  # not assessed: the judge was not validated
+    assert held(comps=[COMPS[0], COMPS[1] | {"diff_b_minus_a": 0.05}])["P5"] is False
+    assert held(_arms(hybrid_dense={"answer_error": _m(30, 240)}))["P6"] is False
+
+
+def test_p5_needs_the_deficit_to_sit_mainly_in_two_hop_and_aggregation():
+    from gqlab.v2 import score_predictions
+
+    arms = _arms()
+    arms["llm_hybrid_dense"]["answer_accuracy_by_type"] = {
+        "multi_hop": _m(58, 64), "aggregation": _m(19, 22), "lookup": _m(40, 90)
+    }  # fmt: skip
+    got = {p["id"]: p["held"] for p in score_predictions(arms, COMPS, {"valid": True})}
+    assert got["P5"] is False

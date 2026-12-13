@@ -70,9 +70,12 @@ def main(argv: list[str] | None = None) -> int:
     rec.add_argument("--api-key-env", default=None, help="environment variable holding a key")
     rec.add_argument("--out", type=Path, default=Path("record-out"))
 
-    rep = sub.add_parser("report", help="render RESULTS.md and the README block")
+    rep = sub.add_parser(
+        "report", help="render RESULTS.md and the generated blocks of the README and methodology"
+    )
     rep.add_argument("--results", type=Path, default=Path("results/results.json"))
     rep.add_argument("--readme", type=Path, default=Path("README.md"))
+    rep.add_argument("--methodology", type=Path, default=Path("docs/METHODOLOGY.md"))
     rep.add_argument("--check", action="store_true", help="fail if anything would change")
 
     sl = sub.add_parser("sample-labels", help="build the leak-judge validation sample (dev split)")
@@ -158,21 +161,25 @@ def main(argv: list[str] | None = None) -> int:
         md_path = args.results.parent / "RESULTS.md"
         md = report_mod.results_md(results)
         old_md = md_path.read_text("utf-8") if md_path.exists() else ""
+        targets = [
+            (args.readme, report_mod.README_BLOCKS),
+            (args.methodology, report_mod.METHODOLOGY_BLOCKS),
+        ]
         if args.check:
-            readme = args.readme.read_text("utf-8")
-            stale = []
-            if md != old_md:
-                stale.append(str(md_path))
-            if report_mod.readme_render(readme, results) != readme:
-                stale.append(str(args.readme))
+            stale = [str(md_path)] if md != old_md else []
+            for path, names in targets:
+                text = path.read_text("utf-8")
+                if report_mod.render(text, results, names) != text:
+                    stale.append(str(path))
             if stale:
                 print("out of date with results.json: " + ", ".join(stale), file=sys.stderr)
                 return 1
-            print("report and README match results.json")
+            print("RESULTS.md, README and methodology match results.json")
             return 0
         md_path.write_text(md, encoding="utf-8", newline="\n")
-        report_mod.update_readme(args.readme, results)
-        print(f"wrote {md_path} and updated {args.readme}")
+        for path, names in targets:
+            report_mod.update(path, results, names)
+        print(f"wrote {md_path}; updated {', '.join(str(p) for p, _ in targets)}")
         return 0
 
     if args.cmd == "sample-labels":

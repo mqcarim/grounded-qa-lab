@@ -1,6 +1,6 @@
 # Results (sealed test split)
 
-Generated from `results/results.json` by `gqlab report`. Every figure comes from synthetic data and a rule-based reader; see the README's Limitations section. Brackets on answer accuracy are 95% cluster-bootstrap intervals (questions about the same subject and intent are resampled together); other brackets are 95% Wilson intervals. Acceptance criteria are judged on Wilson bounds, as declared; judging answer-accuracy on the cluster bound instead would change no verdict.
+Generated from `results/results.json` by `gqlab report`. Every figure comes from synthetic data; see docs/METHODOLOGY.md for method and limitations. Brackets on answer accuracy are 95% cluster-bootstrap intervals (questions about the same subject and intent are resampled together); other brackets are 95% Wilson intervals. Acceptance criteria are judged on Wilson bounds, as declared; judging answer-accuracy on the cluster bound instead would change no verdict.
 
 ## Headline
 

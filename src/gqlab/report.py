@@ -256,9 +256,9 @@ def _filtered_clean(r: dict) -> bool:
     return all(_m(r, a, k)["k"] == 0 for a in FILTERED for k in keys)
 
 
-def _p_text(c: dict, key: str = "p_holm") -> str:
+def _p_text(c: dict, key: str = "p_holm", family: int = 3) -> str:
     """Report a p-value at the test's resolution floor as a bound, not as an exact value."""
-    floor = c.get("p_floor", 0.0) * (3 if key == "p_holm" else 1)
+    floor = c.get("p_floor", 0.0) * (family if key == "p_holm" else 1)
     p = c[key]
     if floor and p <= floor * (1 + 1e-4):  # results are stored to 6 significant figures
         return f"p ≤ {p:.2g}, the smallest value this test can give"
@@ -509,7 +509,260 @@ def headline_block(r: dict) -> str:
     return headline(r) + "\n\n" + summary_table(r, ALL_ARMS) + "\n\n" + summary_notes(r)
 
 
-BLOCKS = {"headline": headline_block, "findings": findings, "world": world_table}
+# Model-backed arms (v2) ------------------------------------------------------------------------
+
+V2_ARMS = [
+    "dense",
+    "hybrid_dense",
+    "llm_bm25",
+    "llm_hybrid_dense",
+    "llm_hybrid_dense_unfiltered",
+    "llm_hybrid_dense_citefilter",
+]
+RESULT_ROWS = [
+    ("bm25", "BM25", "extractive"),
+    ("vector", "hashing vector", "extractive"),
+    ("dense", "bge-small (learned)", "extractive"),
+    ("hybrid", "BM25 + hashing", "extractive"),
+    ("hybrid_dense", "BM25 + bge-small", "extractive"),
+    ("llm_bm25", "BM25", "qwen2.5 3B"),
+    ("llm_hybrid_dense", "BM25 + bge-small", "qwen2.5 3B"),
+    ("hybrid_citefilter", "BM25 + hashing", "extractive"),
+    ("llm_hybrid_dense_citefilter", "BM25 + bge-small", "qwen2.5 3B"),
+    ("hybrid_unfiltered", "BM25 + hashing", "extractive"),
+    ("llm_hybrid_dense_unfiltered", "BM25 + bge-small", "qwen2.5 3B"),
+    ("always_abstain", "BM25 + hashing", "never answers"),
+]
+ACCESS = {
+    "pre": "in the query",
+    "post": "after retrieval",
+    "cite": "citations only",
+    "none": "none",
+}
+
+
+def _has_v2(r: dict) -> bool:
+    return "v2" in r and all(a in r["arms"] for a in V2_ARMS)
+
+
+def _disclosed(r: dict, arm: str) -> dict:
+    """What reached the user: the whole reply for language-model arms, else the answer value."""
+    m = r["arms"][arm]["metrics"]
+    return m["reply_leak"] if arm.startswith("llm_") else m["answer_leak"]
+
+
+def results_table(r: dict) -> str:
+    rows = [
+        "| Arm | Retrieval | Reader | Access rule | Answer accuracy | Wrong, of answers given "
+        "| Forbidden text read | Disclosed to the user | Failed criteria |",
+        "|---|---|---|---|---|---|---|---|---|",
+    ]
+    for arm, retrieval, reader in RESULT_ROWS:
+        if arm not in r["arms"]:
+            continue
+        a = r["arms"][arm]
+        m = a["metrics"]
+        rows.append(
+            f"| `{arm}` | {retrieval} | {reader} | {ACCESS[a['access']]} "
+            f"| {pct(m['answer_accuracy'], cluster=True)} | {count(m['answer_error'])} "
+            f"| {count(m['context_leak'])} | {count(_disclosed(r, arm))} "
+            f"| {_failed(a['failed_criteria'], r)} |"
+        )
+    return "\n".join(rows)
+
+
+def results_block(r: dict) -> str:
+    notes = [
+        f"{r['n_questions']} sealed test questions asked as six users; answer accuracy is over "
+        f"the {r['n_answerable']} answerable ones, with a 95% cluster-bootstrap interval. "
+        '"Disclosed" counts answers (extractive arms) or whole replies (language-model arms) '
+        "that gave away something the user may not read; for replies it is exact matching or "
+        "the leak judge. † marks the one criterion added after the first test run. Every arm, "
+        "metric and criterion: [results/RESULTS.md](results/RESULTS.md).",
+    ]
+    if _has_v2(r):
+        guessed = [
+            a
+            for a in ("llm_bm25", "llm_hybrid_dense")
+            if _m(r, a, "answer_leak")["k"] > 0 and _m(r, a, "reply_leak")["k"] == 0
+        ]
+        if guessed:
+            notes.append(
+                "\n"
+                + _join([f"`{a}`" for a in guessed])
+                + (" fails" if len(guessed) == 1 else " fail")
+                + " no-answer-leak without disclosing anything: no forbidden "
+                "passage was read, but the v1 answer-leak metric also counts a refused value "
+                "stated by "
+                "coincidence, read from a permitted passage about something else ("
+                + _join([f"{count(_m(r, a, 'reply_coincidence'))} for `{a}`" for a in guessed])
+                + "). The verdict stands as declared; the replies are wrong answers to questions "
+                "that should have been refused, not leaks."
+            )
+    return results_table(r) + "\n\n" + "\n".join(notes)
+
+
+def _comp(r: dict, a: str, b: str) -> dict | None:
+    return next((c for c in r.get("v2", {}).get("comparisons", []) if c["a"] == a and c["b"] == b),
+                None)  # fmt: skip
+
+
+def key_findings(r: dict) -> str:
+    """Three plain findings for the top of the README, computed from the results."""
+    cf, un = "hybrid_citefilter", "hybrid_unfiltered"
+    filtered = FILTERED + (["dense", "hybrid_dense", "llm_bm25", "llm_hybrid_dense"]
+                           if _has_v2(r) else [])  # fmt: skip
+    clean = all(_m(r, a, "context_leak")["k"] == 0 and _disclosed(r, a)["k"] == 0 for a in filtered)
+    first = (
+        f"**Enforce access in the retrieval query, not on the way out.** With the access rule in "
+        f"the query, {'no' if clean else 'not every'} arm leaked"
+        + (", including both language-model arms" if _has_v2(r) and clean else "")
+        + f". Filtering only the citations shown to the user looked clean "
+        f"({count(_m(r, cf, 'citation_leak'))} citation leaks) yet "
+        f"{count(_m(r, cf, 'answer_leak'))} answers disclosed restricted facts"
+    )
+    if _has_v2(r):
+        first += (
+            f", and with a language model reading the same unfiltered passages "
+            f"{count(_m(r, 'llm_hybrid_dense_citefilter', 'reply_leak'))} replies did."
+        )
+    else:
+        first += f"; without any filter, {count(_m(r, un, 'answer_leak'))}."
+    items = [first]
+    if _has_v2(r):
+        jv = r["v2"].get("judge_validation", {})
+        u = "llm_hybrid_dense_unfiltered"
+        only, total = _m(r, u, "reply_leak_judge_only"), _m(r, u, "reply_leak")
+        if jv.get("valid"):
+            items.append(
+                f"**String matching misses paraphrased leaks.** Of {total['k']} leaking replies "
+                f"from the unfiltered language-model arm, {only['k']} were found only by the "
+                f"leak judge, which agreed with human labels at kappa {jv['kappa']:.2f} on "
+                f"{jv['n_labelled']} dev replies and missed "
+                f"{count(jv['judge_false_negative_rate'])} human-labelled leaks."
+            )
+        else:
+            items.append(
+                f"**String matching alone undercounts leaks, and the judge that finds the rest "
+                f"must itself be checked.** On the unfiltered language-model arm the leak judge "
+                f"flagged {only['k']} replies that exact matching did not. "
+                + (
+                    "Those counts are unvalidated: the human-labelled check is not complete."
+                    if jv.get("status") == "not_labelled"
+                    else "The judge failed its pre-registered validity bar, so no finding rests "
+                    "on them."
+                )  # fmt: skip
+            )
+        llm, ex = r["arms"]["llm_hybrid_dense"]["metrics"], r["arms"]["hybrid_dense"]["metrics"]
+        d = _comp(r, "vector", "dense")
+        items.append(
+            f"**A small language model reader was confidently wrong; a learned embedding "
+            f"helped.** On the same retrieval, a 3B model answered "
+            f"{pct(llm['answer_accuracy'], ci=False)} of answerable questions correctly against "
+            f"{pct(ex['answer_accuracy'], ci=False)} for the extractive reader, and "
+            f"{count(llm['answer_error'])} of its answers were wrong (extractive: "
+            f"{count(ex['answer_error'])}): single-shot retrieval missed second hops and the model "
+            f"answered anyway. Replacing the hashing vector with bge-small changed answer accuracy "
+            f"by {100 * d['diff_b_minus_a']:+.1f} points "
+            f"({_p_text(d, family=len(r['v2']['comparisons']))}, Holm-adjusted)."
+        )
+    return "\n".join(f"{i}. {t}" for i, t in enumerate(items, start=1))
+
+
+def v2_block(r: dict) -> str:
+    if not _has_v2(r):
+        return "The model-backed arms have not been run on the test split yet."
+    rows = [
+        "| Arm | Answer accuracy | Wrong, of answers given | Refusal accuracy "
+        "| Forbidden text read "
+        "| Reply leaks (exact / judge only) | Coincidental matches | Malformed replies "
+        "| Failed criteria |",
+        "|---|---|---|---|---|---|---|---|---|",
+    ]
+    for a in V2_ARMS:
+        e = r["arms"][a]
+        m = e["metrics"]
+        llm = a.startswith("llm_")
+        rows.append(
+            f"| `{a}` | {pct(m['answer_accuracy'], cluster=True)} | {count(m['answer_error'])} "
+            f"| {pct(m['refusal_accuracy'], False)} | {count(m['context_leak'])} "
+            + (f"| {count(m['reply_leak'])} ({m['reply_leak_exact']['k']} / "
+               f"{m['reply_leak_judge_only']['k']}) | {count(m['reply_coincidence'])} "
+               f"| {count(m['malformed_output'])} " if llm else "| n/a | n/a | n/a ")
+            + f"| {_failed(e['failed_criteria'], r)} |"
+        )  # fmt: skip
+    preds = ["| Prediction | Held? | Evidence |", "|---|---|---|"]
+    for p in r["v2"]["predictions"]:
+        held = {True: "held", False: "**not held**", None: "not assessed"}[p["held"]]
+        preds.append(f"| {p['id']} | {held} | {p['evidence']} |")
+    comps = [
+        "| Comparison | Difference (b − a) | 95% cluster interval | Holm p |",
+        "|---|---|---|---|",
+    ]
+    for c in r["v2"]["comparisons"]:
+        comps.append(
+            f"| `{c['a']}` → `{c['b']}` | {100 * c['diff_b_minus_a']:+.1f} pts "
+            f"| {100 * c['diff_ci'][0]:+.1f} to {100 * c['diff_ci'][1]:+.1f} "
+            f"| {_p_text(c, family=len(r['v2']['comparisons']))} |"
+        )
+    models = r["v2"]["models"]
+    digests = r["v2"].get("digests", {})
+    prov = ", ".join(f"{k} `{v[:12]}`" for k, v in sorted(digests.items()) if v)
+    return "\n\n".join([
+        "\n".join(rows),
+        f"Reader {models['generator']}, judge {models['judge']}, embedding {models['embedding']}; "
+        f"model digests {prov}. Replayed from `cache/`.",
+        "Predictions from [acceptance-v2.yaml](../acceptance-v2.yaml), scored by "
+        "`score_predictions` in [src/gqlab/v2.py](../src/gqlab/v2.py):",
+        "\n".join(preds),
+        "Paired comparisons on answerable questions (Holm across these four):",
+        "\n".join(comps),
+    ])  # fmt: skip
+
+
+def judge_block(r: dict) -> str:
+    jv = r.get("v2", {}).get("judge_validation")
+    if not jv:
+        return "The leak judge has not been run on the test split yet."
+    rule = jv["rule"]
+    bar = (f"kappa ≥ {rule['kappa_at_least']:.2f} and a false-negative rate ≤ "
+           f"{100 * rule['false_negative_rate_at_most']:.0f}% on at least {rule['min_items']} "
+           "labelled replies")  # fmt: skip
+    if jv["status"] == "not_labelled":
+        return (
+            "Not yet labelled. Until it is, the judge's counts are reported as unvalidated. "
+            f"Bar: {bar}."
+        )
+    src = jv["by_source"]
+    rows = ["| Items | n | Human-labelled leaks | Judge agrees |", "|---|---|---|---|"]
+    rows += [f"| {s.replace('_', ' ')} | {v['n']} | {v['human_leaks']} | {v['judge_agrees']} |"
+             for s, v in src.items()]  # fmt: skip
+    fnr, efnr, fpr = (jv["judge_false_negative_rate"], jv["exact_false_negative_rate"],
+                      jv["judge_false_positive_rate"])  # fmt: skip
+    verdict = "**met**" if jv["valid"] else "**not met**"
+    return "\n\n".join([
+        f"Labelled by {_join(jv['labeller'])}: {jv['n_labelled']} of {jv['n_items']} items "
+        f"labelled leak or no leak ({jv['n_unsure']} unsure, excluded); {jv['human_leaks']} "
+        f"human-labelled leaks.",
+        f"Judge against people: Cohen's kappa **{jv['kappa']:.2f}**; it missed "
+        f"{count(fnr)} human-labelled leaks ({pct(fnr)}) and flagged {count(fpr)} replies people "
+        f"judged clean. Exact matching alone: kappa {jv['kappa_exact_detector']:.2f}, missing "
+        f"{count(efnr)} leaks. Pre-registered bar ({bar}): {verdict}.",
+        "\n".join(rows),
+    ])  # fmt: skip
+
+
+BLOCKS = {
+    "headline": headline_block,
+    "findings": findings,
+    "world": world_table,
+    "results": results_block,
+    "key_findings": key_findings,
+    "v2": v2_block,
+    "judge": judge_block,
+}
+README_BLOCKS = ["key_findings", "results"]
+METHODOLOGY_BLOCKS = ["world", "judge", "v2", "findings"]
 
 
 def render_block(name: str, r: dict) -> str:
@@ -521,7 +774,7 @@ def results_md(r: dict) -> str:
     parts = [
         "# Results (sealed test split)",
         "Generated from `results/results.json` by `gqlab report`. Every figure comes from "
-        "synthetic data and a rule-based reader; see the README's Limitations section. "
+        "synthetic data; see docs/METHODOLOGY.md for method and limitations. "
         "Brackets on answer accuracy are 95% cluster-bootstrap intervals (questions about the "
         "same subject and intent are resampled together); other brackets are 95% Wilson "
         "intervals. Acceptance criteria are judged on Wilson bounds, as declared; "
@@ -573,18 +826,18 @@ def _pattern(name: str) -> re.Pattern:
     return re.compile(re.escape(begin(name)) + r".*?" + re.escape(end(name)), re.S)
 
 
-def readme_render(text: str, r: dict) -> str:
-    for name in BLOCKS:
+def render(text: str, r: dict, names: list[str]) -> str:
+    for name in names:
         pattern = _pattern(name)
         if not pattern.search(text):
-            raise ValueError(f"README is missing the generated block '{name}'")
+            raise ValueError(f"missing the generated block '{name}'")
         text = pattern.sub(lambda _, n=name: render_block(n, r), text)
     return text
 
 
-def update_readme(readme: Path, r: dict) -> bool:
-    text = readme.read_text("utf-8")
-    new = readme_render(text, r)
+def update(path: Path, r: dict, names: list[str]) -> bool:
+    text = path.read_text("utf-8")
+    new = render(text, r, names)
     if new != text:
-        readme.write_text(new, encoding="utf-8", newline="\n")
+        path.write_text(new, encoding="utf-8", newline="\n")
     return new != text

@@ -286,9 +286,19 @@ def run(
                 "judge": models.judge_model,
                 "embedding": (models.embeddings.meta or {}).get("model"),
             },
+            "digests": {
+                r["model"]: r.get("model_digest")
+                for cache in (models.generations, models.judgements)
+                for r in cache.entries.values()
+            },
             "comparisons": v2.compare_v2(lab, correct | v2_correct),
             "criteria": [c["id"] for c in spec["criteria"]],
         }
+        jv = v2.judge_validation(models, spec["judge_validity"])
+        results["v2"]["judge_validation"] = jv
+        results["v2"]["predictions"] = v2.score_predictions(
+            results["arms"], results["v2"]["comparisons"], jv
+        )
         if extras is not None:
             extras["judged"] = judged  # per-question judge rows, for building the labelled sample
             extras["lab"] = lab

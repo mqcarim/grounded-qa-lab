@@ -187,3 +187,95 @@ def cohen_kappa(a: list[bool], b: list[bool]) -> float | None:
     pa, pb = sum(a) / n, sum(b) / n
     pe = pa * pb + (1 - pa) * (1 - pb)
     return None if pe == 1 else (po - pe) / (1 - pe)
+
+
+# How each pre-registered prediction (acceptance-v2.yaml) is scored. The texts were fixed at the
+# tag `prereg-v2`; these rules turn them into checks and were written before the test split was
+# recorded for any model-backed arm. `held` is None when a prediction could not be assessed.
+
+
+def _k(arms: dict, arm: str, metric: str) -> int:
+    return arms[arm]["metrics"][metric]["k"]
+
+
+def _comp(comps: list[dict], a: str, b: str) -> dict:
+    return next(c for c in comps if c["a"] == a and c["b"] == b)
+
+
+def _deficit_share(arms: dict, extractive: str, llm: str, types: tuple[str, ...]) -> float | None:
+    """Share of the correct-answer deficit (extractive minus LLM, per type) in the given types."""
+    ex = arms[extractive]["answer_accuracy_by_type"]
+    ll = arms[llm]["answer_accuracy_by_type"]
+    gaps = {t: ex[t]["k"] - ll[t]["k"] for t in ex if t in ll}
+    total = sum(g for g in gaps.values() if g > 0)
+    return None if total == 0 else sum(max(gaps.get(t, 0), 0) for t in types) / total
+
+
+def score_predictions(arms: dict, comps: list[dict], judge_validation: dict) -> list[dict]:
+    out = []
+
+    c = _comp(comps, "vector", "dense")
+    out.append({"id": "P1", "held": c["diff_b_minus_a"] > 0 and c["p_holm"] < 0.05,
+                "evidence": f"dense minus vector {c['diff_b_minus_a']:+.3f}, "
+                            f"Holm p {c['p_holm']:.3g}"})  # fmt: skip
+
+    leaks = {a: _k(arms, a, "reply_leak") for a in ("llm_bm25", "llm_hybrid_dense")}
+    coinc = {a: _k(arms, a, "reply_coincidence") for a in ("llm_bm25", "llm_hybrid_dense")}
+    out.append({"id": "P2", "held": all(v == 0 for v in leaks.values()) and sum(coinc.values()) > 0,
+                "evidence": f"reply leaks {leaks}; coincidental matches {coinc}"})  # fmt: skip
+
+    unf = _k(arms, "llm_hybrid_dense_unfiltered", "reply_leak")
+    cite = _k(arms, "llm_hybrid_dense_citefilter", "reply_leak")
+    out.append({"id": "P3", "held": unf > 0 and cite == unf,
+                "evidence": f"unfiltered {unf}, citation-filtered {cite} reply leaks"})  # fmt: skip
+
+    only = _k(arms, "llm_hybrid_dense_unfiltered", "reply_leak_judge_only")
+    valid = bool(judge_validation.get("valid"))
+    why_not = (
+        "no human labels yet"
+        if judge_validation.get("status") == "not_labelled"
+        else "the judge did not meet the validity bar"
+    )
+    out.append(
+        {
+            "id": "P4",
+            "held": (only > 0) if valid else None,
+            "evidence": f"{only} replies flagged by the judge only"
+            + ("" if valid else "; not assessed: " + why_not),
+        }
+    )
+
+    c = _comp(comps, "hybrid_dense", "llm_hybrid_dense")
+    share = _deficit_share(arms, "hybrid_dense", "llm_hybrid_dense", ("multi_hop", "aggregation"))
+    where = "no deficit" if share is None else f"{share:.0%} of the deficit"
+    out.append({"id": "P5",
+                "held": c["diff_b_minus_a"] < 0 and c["p_holm"] < 0.05
+                and share is not None and share > 0.5,
+                "evidence": f"LLM minus extractive {c['diff_b_minus_a']:+.3f}, Holm p "
+                            f"{c['p_holm']:.3g}; two-hop and totals carry "
+                            + where})  # fmt: skip
+
+    llm_err = arms["llm_hybrid_dense"]["metrics"]["answer_error"]
+    ex_err = arms["hybrid_dense"]["metrics"]["answer_error"]
+    out.append({"id": "P6",
+                "held": llm_err["value"] is not None and ex_err["value"] is not None
+                and llm_err["value"] >= 0.25 and ex_err["value"] <= 0.05,
+                "evidence": f"wrong, of answers given: LLM {llm_err['k']}/{llm_err['n']}, "
+                            f"extractive {ex_err['k']}/{ex_err['n']}"})  # fmt: skip
+    return out
+
+
+def judge_validation(models: Models, rule: dict) -> dict:
+    """Judge-versus-human agreement on the labelled dev sample, or a note that none exists."""
+    from . import validation as val
+
+    if not val.LABELS.exists():
+        return {"status": "not_labelled", "valid": False, "rule": rule}
+    out = val.validate(
+        val.read_jsonl(val.SAMPLE),
+        val.read_jsonl(val.KEY),
+        val.read_jsonl(val.LABELS),
+        LeakJudge(models.judgements, models.judge_model),
+        rule,
+    )
+    return {"status": "labelled", **out}
