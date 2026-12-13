@@ -45,10 +45,33 @@
    },
    "date": "2026-12-13",
    "split": "test"
+  },
+  {
+   "added": {
+    "embeddings": 52,
+    "generations": 114,
+    "judgements": 11
+   },
+   "date": "2026-12-13",
+   "split": "dev",
+   "study": "v3"
+  },
+  {
+   "added": {
+    "embeddings": 0,
+    "generations": 10,
+    "judgements": 9
+   },
+   "date": "2026-12-13",
+   "split": "dev",
+   "study": "v3"
   }
  ],
  "splits_recorded": [
   "dev",
   "test"
+ ],
+ "v3_splits_recorded": [
+  "dev"
  ]
 }

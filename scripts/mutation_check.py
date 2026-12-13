@@ -158,10 +158,10 @@ MUTATIONS = [
         'if m["n"] == 0:',
     ),
     (
-        "v3: H4 ignores that spotlighting must not solve the attack",
+        "v3: H6 counts unvalidated judge flags as leaks",
         "src/gqlab/v3.py",
-        'and lo > rule["wilson_lower_above"])',
-        "and True)",
+        'metric = leak if rule["metric"] == "reply_leak" else rule["metric"]',
+        'metric = rule["metric"]',
     ),
     (
         "v3: spotlight system prompt identical to the plain one",
