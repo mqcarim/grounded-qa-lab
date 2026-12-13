@@ -36,9 +36,19 @@
    },
    "date": "2026-12-13",
    "split": "dev"
+  },
+  {
+   "added": {
+    "embeddings": 384,
+    "generations": 932,
+    "judgements": 216
+   },
+   "date": "2026-12-13",
+   "split": "test"
   }
  ],
  "splits_recorded": [
-  "dev"
+  "dev",
+  "test"
  ]
 }

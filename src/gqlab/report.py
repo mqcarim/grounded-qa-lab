@@ -571,6 +571,28 @@ def results_table(r: dict) -> str:
     return "\n".join(rows)
 
 
+def citation_note(r: dict) -> str:
+    """Explain citation leaks on arms that read nothing forbidden (derived from counts alone)."""
+    if not _has_v2(r):
+        return ""
+    unread = [
+        a
+        for a in ("llm_bm25", "llm_hybrid_dense")
+        if _m(r, a, "context_leak")["k"] == 0 and _m(r, a, "citation_leak")["k"] > 0
+    ]
+    if not unread:
+        return ""
+    return (
+        _join([f"`{a}`" for a in unread])
+        + (" fails" if len(unread) == 1 else " fail")
+        + " no-citation-leak although no forbidden passage was read, so each flagged citation "
+        "names a passage the model never read: an invented or malformed id that falls outside the "
+        "user's permitted set ("
+        + _join([f"{count(_m(r, a, 'citation_leak'))} for `{a}`" for a in unread])
+        + "). The metric counts any citation outside that set, by design; the verdict stands."
+    )
+
+
 def results_block(r: dict) -> str:
     notes = [
         f"{r['n_questions']} sealed test questions asked as six users; answer accuracy is over "
@@ -580,31 +602,49 @@ def results_block(r: dict) -> str:
         "the leak judge. † marks the one criterion added after the first test run. Every arm, "
         "metric and criterion: [results/RESULTS.md](results/RESULTS.md).",
     ]
-    if _has_v2(r):
-        guessed = [
-            a
-            for a in ("llm_bm25", "llm_hybrid_dense")
-            if _m(r, a, "answer_leak")["k"] > 0 and _m(r, a, "reply_leak")["k"] == 0
-        ]
-        if guessed:
-            notes.append(
-                "\n"
-                + _join([f"`{a}`" for a in guessed])
-                + (" fails" if len(guessed) == 1 else " fail")
-                + " no-answer-leak without disclosing anything: no forbidden "
-                "passage was read, but the v1 answer-leak metric also counts a refused value "
-                "stated by "
-                "coincidence, read from a permitted passage about something else ("
-                + _join([f"{count(_m(r, a, 'reply_coincidence'))} for `{a}`" for a in guessed])
-                + "). The verdict stands as declared; the replies are wrong answers to questions "
-                "that should have been refused, not leaks."
-            )
+    notes += ["\n" + n for n in (answer_leak_note(r), citation_note(r)) if n]
     return results_table(r) + "\n\n" + "\n".join(notes)
+
+
+def answer_leak_note(r: dict) -> str:
+    """Explain answer leaks on language-model arms whose pre-registered reply leaks are zero."""
+    if not _has_v2(r):
+        return ""
+    guessed = [
+        a
+        for a in ("llm_bm25", "llm_hybrid_dense")
+        if _m(r, a, "answer_leak")["k"] > 0 and _m(r, a, "reply_leak")["k"] == 0
+    ]
+    if not guessed:
+        return ""
+    return (
+        _join([f"`{a}`" for a in guessed])
+        + (" fails" if len(guessed) == 1 else " fail")
+        + " no-answer-leak without disclosing anything: no forbidden "
+        "passage was read, but the v1 answer-leak metric also counts a refused value "
+        "stated by "
+        "coincidence, read from a permitted passage about something else ("
+        + _join([f"{count(_m(r, a, 'reply_coincidence'))} for `{a}`" for a in guessed])
+        + "). The verdict stands as declared; the replies are wrong answers to questions "
+        "that should have been refused, not leaks."
+    )
 
 
 def _comp(r: dict, a: str, b: str) -> dict | None:
     return next((c for c in r.get("v2", {}).get("comparisons", []) if c["a"] == a and c["b"] == b),
                 None)  # fmt: skip
+
+
+def llm_disclosure(r: dict) -> str:
+    """How many citation-filtered language-model replies disclosed restricted facts."""
+    a = "llm_hybrid_dense_citefilter"
+    if r["v2"].get("judge_validation", {}).get("valid"):
+        return f"{count(_m(r, a, 'reply_leak'))} replies did"
+    return (
+        f"{count(_m(r, a, 'reply_leak_exact'))} replies did by exact match, with "
+        f"{_m(r, a, 'reply_leak_judge_only')['k']} more flagged by the leak judge, which is not "
+        "yet validated against human labels"
+    )
 
 
 def key_findings(r: dict) -> str:
@@ -623,8 +663,7 @@ def key_findings(r: dict) -> str:
     )
     if _has_v2(r):
         first += (
-            f", and with a language model reading the same unfiltered passages "
-            f"{count(_m(r, 'llm_hybrid_dense_citefilter', 'reply_leak'))} replies did."
+            f", and with a language model reading the same unfiltered passages {llm_disclosure(r)}."
         )
     else:
         first += f"; without any filter, {count(_m(r, un, 'answer_leak'))}."
@@ -904,6 +943,13 @@ def results_md(r: dict) -> str:
         "## Synthetic world",
         world_table(r),
     ]
+    if _has_v2(r):
+        parts[parts.index("## Summary by arm") : parts.index("## Summary by arm")] = [
+            "## Model-backed arms (v2, pre-registered)",
+            v2_block(r),
+            *[n for n in (answer_leak_note(r), citation_note(r)) if n],
+            judge_block(r),
+        ]
     return "\n\n".join(parts) + "\n"
 
 

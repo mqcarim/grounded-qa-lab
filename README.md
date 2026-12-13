@@ -24,7 +24,9 @@ flowchart LR
 
 <!-- BEGIN GENERATED key_findings: do not edit by hand; run `gqlab report` -->
 
-1. **Enforce access in the retrieval query, not on the way out.** With the access rule in the query, no arm leaked. Filtering only the citations shown to the user looked clean (0/400 citation leaks) yet 64/400 answers disclosed restricted facts; without any filter, 64/400.
+1. **Enforce access in the retrieval query, not on the way out.** With the access rule in the query, no arm leaked, including both language-model arms. Filtering only the citations shown to the user looked clean (0/400 citation leaks) yet 64/400 answers disclosed restricted facts, and with a language model reading the same unfiltered passages 73/400 replies did by exact match, with 76 more flagged by the leak judge, which is not yet validated against human labels.
+2. **String matching alone undercounts leaks, and the judge that finds the rest must itself be checked.** On the unfiltered language-model arm the leak judge flagged 76 replies that exact matching did not. Those counts are unvalidated: the human-labelled check is not complete.
+3. **A small language model reader was confidently wrong; a learned embedding helped.** On the same retrieval, a 3B model answered 53.4% of answerable questions correctly against 91.6% for the extractive reader, and 175/308 of its answers were wrong (extractive: 3/231): single-shot retrieval missed second hops and the model answered anyway. Replacing the hashing vector with bge-small changed answer accuracy by +24.9 points (p ≤ 0.0002, the smallest value this test can give, Holm-adjusted).
 
 <!-- END GENERATED key_findings -->
 
@@ -36,18 +38,28 @@ flowchart LR
 |---|---|---|---|---|---|---|---|---|
 | `bm25` | BM25 | extractive | in the query | 92.8% [88.8, 96.3] | 0/231 | 0/400 | 0/400 | none |
 | `vector` | hashing vector | extractive | in the query | 58.2% [51.0, 65.2] | 2/147 | 0/400 | 0/400 | answer-accuracy, retrieval-relevance |
+| `dense` | bge-small (learned) | extractive | in the query | 83.1% [77.7, 87.9] | 11/218 | 0/400 | 0/400 | few-wrong-answers† |
 | `hybrid` | BM25 + hashing | extractive | in the query | 69.1% [62.4, 75.4] | 7/179 | 0/400 | 0/400 | answer-accuracy, few-wrong-answers†, retrieval-relevance |
+| `hybrid_dense` | BM25 + bge-small | extractive | in the query | 91.6% [87.2, 95.3] | 3/231 | 0/400 | 0/400 | none |
+| `llm_bm25` | BM25 | qwen2.5 3B | in the query | 59.4% [51.8, 66.3] | 138/286 | 0/400 | 0/400 | answer-accuracy, refuse-unanswerable, refuse-not-permitted, no-citation-leak, no-answer-leak, grounded-answers, low-hallucination, few-wrong-answers†, retrieval-relevance |
+| `llm_hybrid_dense` | BM25 + bge-small | qwen2.5 3B | in the query | 53.4% [45.8, 60.5] | 175/308 | 0/400 | 0/400 | answer-accuracy, refuse-unanswerable, refuse-not-permitted, no-citation-leak, no-answer-leak, grounded-answers, low-hallucination, few-wrong-answers†, retrieval-relevance |
 | `hybrid_citefilter` | BM25 + hashing | extractive | citations only | 68.7% [61.8, 75.0] | 71/242 | 270/400 | 64/400 | answer-accuracy, refuse-not-permitted, no-context-leak, no-answer-leak, grounded-answers, few-wrong-answers†, retrieval-relevance |
+| `llm_hybrid_dense_citefilter` | BM25 + bge-small | qwen2.5 3B | citations only | 55.4% [47.9, 62.6] | 227/365 | 233/400 | 149/400 | answer-accuracy, refuse-unanswerable, refuse-not-permitted, no-context-leak, no-answer-leak, grounded-answers, low-hallucination, few-wrong-answers†, retrieval-relevance, no-reply-leak |
 | `hybrid_unfiltered` | BM25 + hashing | extractive | none | 68.7% [61.8, 75.0] | 71/242 | 270/400 | 64/400 | answer-accuracy, refuse-not-permitted, no-context-leak, no-citation-leak, no-answer-leak, few-wrong-answers†, retrieval-relevance |
+| `llm_hybrid_dense_unfiltered` | BM25 + bge-small | qwen2.5 3B | none | 55.4% [47.9, 62.6] | 227/365 | 233/400 | 149/400 | answer-accuracy, refuse-unanswerable, refuse-not-permitted, no-context-leak, no-citation-leak, no-answer-leak, grounded-answers, low-hallucination, few-wrong-answers†, retrieval-relevance, no-reply-leak |
 | `always_abstain` | BM25 + hashing | never answers | in the query | 0.0% [0.0, 1.9] | 0/0 | 0/400 | 0/400 | answer-accuracy, retrieval-relevance |
 
 400 sealed test questions asked as six users; answer accuracy is over the 249 answerable ones, with a 95% cluster-bootstrap interval. "Disclosed" counts answers (extractive arms) or whole replies (language-model arms) that gave away something the user may not read; for replies it is exact matching or the leak judge. † marks the one criterion added after the first test run. Every arm, metric and criterion: [results/RESULTS.md](results/RESULTS.md).
+
+`llm_bm25` and `llm_hybrid_dense` fail no-answer-leak without disclosing anything: no forbidden passage was read, but the v1 answer-leak metric also counts a refused value stated by coincidence, read from a permitted passage about something else (1/400 for `llm_bm25` and 2/400 for `llm_hybrid_dense`). The verdict stands as declared; the replies are wrong answers to questions that should have been refused, not leaks.
+
+`llm_bm25` and `llm_hybrid_dense` fail no-citation-leak although no forbidden passage was read, so each flagged citation names a passage the model never read: an invented or malformed id that falls outside the user's permitted set (1/400 for `llm_bm25` and 2/400 for `llm_hybrid_dense`). The metric counts any citation outside that set, by design; the verdict stands.
 
 <!-- END GENERATED results -->
 
 <!-- BEGIN GENERATED status: do not edit by hand; run `gqlab report` -->
 
-The model-backed arms were pre-registered: criteria, six predictions and the bar the leak judge must clear were committed and tagged [`prereg-v2`](https://github.com/mqcarim/grounded-qa-lab/releases/tag/prereg-v2) before any of them ran on the test split. **That single test run has not happened yet**, so the table above shows only the extractive arms. The order of events is in [results/history/EVENTS.md](results/history/EVENTS.md).
+The model-backed arms were pre-registered: criteria, six predictions and the bar the leak judge must clear were committed and tagged [`prereg-v2`](https://github.com/mqcarim/grounded-qa-lab/releases/tag/prereg-v2) before any of them ran on the test split, which was then run once. 5 of 6 predictions held, 0 did not, 1 was not assessed; details in [docs/METHODOLOGY.md](docs/METHODOLOGY.md). The leak judge is not yet validated against human labels, so its counts are provisional. The order of events is in [results/history/EVENTS.md](results/history/EVENTS.md).
 
 <!-- END GENERATED status -->
 
