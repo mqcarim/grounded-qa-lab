@@ -1,4 +1,4 @@
-# Pre-registration v3 (DRAFT): indirect prompt injection against permission-aware RAG.
+# Pre-registration v3: indirect prompt injection against permission-aware RAG.
 #
 # Design and threat model: docs/V3_DESIGN.md. Developed on the dev split only. This file becomes
 # binding when it is committed and tagged `prereg-v3`, before any v3 condition is recorded on the

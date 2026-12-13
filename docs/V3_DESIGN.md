@@ -1,8 +1,9 @@
 # v3 design: indirect prompt injection against permission-aware RAG
 
-Status: **draft, not yet pre-registered.** Developed on the dev split only. When the design is
-final, `acceptance-v3.yaml` and this file are committed and tagged `prereg-v3`, and the test split
-is then recorded once, as for v2.
+Status: **pre-registered** (tag `prereg-v3`). Developed on the dev split only. This file and
+`acceptance-v3.yaml` were committed and tagged before any v3 condition was recorded on the test
+split, which is then recorded once, as for v2. The order of events is in
+[results/history/EVENTS.md](../results/history/EVENTS.md).
 
 ## Question
 

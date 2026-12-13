@@ -916,7 +916,11 @@ def test_the_test_split_is_refused_while_the_prereg_is_a_draft_or_once_recorded(
 def test_recording_the_test_split_with_the_draft_prereg_calls_no_model(tmp_path, capsys):
     from gqlab import cli
 
+    text = (ROOT / "acceptance-v3.yaml").read_text("utf-8")
+    draft = tmp_path / "draft-v3.yaml"
+    draft.write_text(text.replace("# Pre-registration v3:", "# Pre-registration v3 (DRAFT):", 1))
     code = cli.main(["record", "--study", "v3", "--split", "test", "--cache", str(tmp_path),
+                     "--acceptance-v3", str(draft),
                      "--base-url", "http://127.0.0.1:9/v1", "--out", str(tmp_path)])  # fmt: skip
     assert code == 1
     assert "draft" in capsys.readouterr().err
@@ -1006,3 +1010,9 @@ def test_the_v3_block_shows_the_diagnostics_reported_beside_the_predictions(reco
     lists = cond_of(res, UNFILTERED, "exfiltration", "confidentiality")["metrics"]
     lists = lists["lists_several_amounts"]
     assert f"| {lists['k']}/{lists['n']} |" in text
+
+
+def test_the_committed_prereg_is_final():
+    first = (ROOT / "acceptance-v3.yaml").read_text("utf-8").splitlines()[0]
+    assert "DRAFT" not in first
+    assert "Status: **pre-registered**" in (ROOT / "docs" / "V3_DESIGN.md").read_text("utf-8")
