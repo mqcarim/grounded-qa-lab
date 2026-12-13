@@ -74,6 +74,31 @@ def run(data: Path, acceptance: Path) -> tuple[dict, dict]:
         results["question_mix"][key] = results["question_mix"].get(key, 0) + 1
     results["question_mix"] = dict(sorted(results["question_mix"].items()))
 
+    from collections import Counter
+
+    w = lab.world
+    results["world"] = {
+        "entities": {
+            "regions": len(w.regions),
+            "projects": len(w.projects),
+            "contractors": len(w.contractors),
+            "contracts": len(w.contracts),
+            "sites": len(w.sites),
+            "disbursements": len(w.disbursements),
+            "safeguard_reviews": len(w.reviews),
+            "integrity_referrals": len(w.referrals),
+            "principals": len(w.principals),
+        },
+        "documents_by_class": dict(
+            sorted(Counter(d.classification for d in lab.corpus.documents).items())
+        ),
+        "passages_by_class": dict(
+            sorted(
+                Counter(d.classification for d in lab.corpus.documents for _ in d.passages).items()
+            )
+        ),
+    }
+
     latency: dict = {}
     correct: dict[str, list[bool]] = {}
     reader = ExtractiveReader()

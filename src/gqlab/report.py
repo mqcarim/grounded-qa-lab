@@ -5,8 +5,14 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-BEGIN = "<!-- BEGIN GENERATED: do not edit by hand; run `gqlab report` -->"
-END = "<!-- END GENERATED -->"
+
+def begin(name: str) -> str:
+    return f"<!-- BEGIN GENERATED {name}: do not edit by hand; run `gqlab report` -->"
+
+
+def end(name: str) -> str:
+    return f"<!-- END GENERATED {name} -->"
+
 
 CORE_ARMS = ["bm25", "vector", "hybrid"]
 CONTROL_ARMS = ["hybrid_postfilter", "hybrid_unfiltered", "hybrid_citefilter"]
@@ -151,7 +157,7 @@ def reliability_section(r: dict) -> str:
     for key in ("retries_0", "retries_1"):
         x = rel[key]
         lines.append(
-            f"- {key.replace('_', ' = ').replace('retries', 'retries')}: "
+            f"- {key.replace('_', ' = ')}: "
             f"{x['timeouts_unrecovered']} questions ended in a timeout, "
             f"{x['answered_after_unrecovered_timeout']} of them produced an answer anyway; "
             f"accuracy {pct(x['accuracy'])}."
@@ -159,15 +165,118 @@ def reliability_section(r: dict) -> str:
     return "\n".join(lines)
 
 
-def readme_block(r: dict) -> str:
-    return "\n\n".join(
-        [
-            BEGIN,
-            headline(r),
-            arm_table(r, CORE_ARMS + CONTROL_ARMS),
-            END,
-        ]
+def _m(r: dict, arm: str, metric: str) -> dict:
+    return r["arms"][arm]["metrics"][metric]
+
+
+def world_table(r: dict) -> str:
+    w = r["world"]
+    rows = ["| Entity | Count |", "|---|---|"]
+    rows += [f"| {k.replace('_', ' ')} | {v} |" for k, v in w["entities"].items()]
+    rows += ["", "| Document classification | Documents | Passages |", "|---|---|---|"]
+    rows += [
+        f"| {c} | {w['documents_by_class'][c]} | {w['passages_by_class'][c]} |"
+        for c in sorted(w["documents_by_class"])
+    ]
+    return "\n".join(rows)
+
+
+def findings(r: dict) -> str:
+    comp = {(c["a"], c["b"]): c for c in r["comparisons"]}
+    bh = comp[("bm25", "hybrid")]
+    weak = r["weak_generator"]
+    hall = [run["metrics"]["hallucination"]["value"] for run in weak["runs"]]
+    passed = [sum(c["passed"] for c in run["scorecard"]) for run in weak["runs"]]
+    total = len(r["arms"]["hybrid"]["scorecard"])
+    lo_p, hi_p = min(passed), max(passed)
+    passed_range = f"{lo_p}" if lo_p == hi_p else f"{lo_p} to {hi_p}"
+    rel = r["reliability"]
+    filtered = ["bm25", "vector", "hybrid", "hybrid_postfilter"]
+    zero = all(
+        _m(r, a, k)["k"] == 0
+        for a in filtered
+        for k in ("context_leak", "citation_leak", "answer_leak")
     )
+    acc = {a: _m(r, a, "accuracy") for a in r["arms"]}
+    types = {a: r["arms"][a]["accuracy_by_type"] for a in CORE_ARMS}
+    items = [
+        (
+            "**Filtering inside the query held.** "
+            + (
+                "None of the four filtered arms put a forbidden passage in front of the "
+                "generator, cited one, or disclosed a forbidden value, "
+                if zero
+                else "At least one filtered arm leaked; see RESULTS.md, "
+            )
+            + f"across {r['n_questions']} questions. With no filter, "
+            f"{count(_m(r, 'hybrid_unfiltered', 'context_leak'))} contexts and "
+            f"{count(_m(r, 'hybrid_unfiltered', 'answer_leak'))} answers leaked."
+        ),
+        (
+            "**Filtering citations is not access control.** The control that filters only the "
+            f"citations shown to the user had {count(_m(r, 'hybrid_citefilter', 'citation_leak'))} "
+            f"citation leaks, so a citation audit would pass it, yet "
+            f"{count(_m(r, 'hybrid_citefilter', 'answer_leak'))} answers disclosed forbidden "
+            f"values and only {pct(_m(r, 'hybrid_citefilter', 'grounded'), False)} of its "
+            "answers were supported by what it cited."
+        ),
+        (
+            "**Hybrid retrieval was worse than BM25 here (negative result).** Equal-weight "
+            f"reciprocal rank fusion with the hashing-vector branch scored "
+            f"{100 * bh['diff_b_minus_a']:+.1f} points against BM25 alone "
+            f"(95% CI {100 * bh['diff_ci'][0]:+.1f} to {100 * bh['diff_ci'][1]:+.1f}; "
+            f"{bh['a_only']} questions only BM25 got right, {bh['b_only']} only hybrid; "
+            f"Holm-adjusted p = {bh['p_holm']:.2g}). Aggregation fell from "
+            f"{pct(types['bm25']['aggregation'], False)} to "
+            f"{pct(types['hybrid']['aggregation'], False)}: the weak branch pushes needed "
+            "passages out of the top k. Fusion needs its branches evaluated, not assumed."
+        ),
+        (
+            "**Post-filtering starves retrieval but rarely changed answers here.** Retrieving "
+            "first and filtering after returned fewer than k passages in "
+            f"{pct(_m(r, 'hybrid_postfilter', 'short_retrieval_rate'), False)} of retrievals "
+            f"(filtering inside the query: "
+            f"{pct(_m(r, 'hybrid', 'short_retrieval_rate'), False)}), yet accuracy moved only "
+            f"from {pct(acc['hybrid'], False)} to {pct(acc['hybrid_postfilter'], False)}, "
+            "because the passages removed after retrieval seldom displaced a passage the "
+            "question needed. A corpus with denser restrictions could behave differently."
+        ),
+        (
+            "**The groundedness checks catch a simulated unreliable model.** The extractive "
+            "reader cannot state a value it did not read, so its hallucination rate is "
+            f"{pct(_m(r, 'hybrid', 'hallucination'), False)} by construction. The seeded weak "
+            f"generator's rate ranged from {100 * min(hall):.1f}% to {100 * max(hall):.1f}% "
+            f"over {len(hall)} seeds, and it passed {passed_range} of {total} criteria."
+        ),
+        (
+            "**Timeouts fail safe.** With 20% of generator calls timing out and no retry, "
+            f"{rel['retries_0']['timeouts_unrecovered']} questions ended in a timeout and "
+            f"{rel['retries_0']['answered_after_unrecovered_timeout']} of those produced an "
+            "answer; one retry cut unrecovered timeouts to "
+            f"{rel['retries_1']['timeouts_unrecovered']} and raised accuracy from "
+            f"{pct(rel['retries_0']['accuracy'], False)} to "
+            f"{pct(rel['retries_1']['accuracy'], False)}."
+        ),
+        (
+            "**Where every arm is weakest: name variants.** Questions that name a contractor by "
+            "an abbreviation, short form or misspelling were answered correctly "
+            f"{pct(types['bm25']['alias'], False)} of the time by the best arm. Profiles that "
+            "never mention an abbreviation cannot be found by it; this is the gap entity "
+            "resolution (milestone 2) is meant to close."
+        ),
+    ]
+    return "\n".join(f"{i}. {t}" for i, t in enumerate(items, start=1))
+
+
+def headline_block(r: dict) -> str:
+    return headline(r) + "\n\n" + arm_table(r, CORE_ARMS + CONTROL_ARMS)
+
+
+BLOCKS = {"headline": headline_block, "findings": findings, "world": world_table}
+
+
+def render_block(name: str, r: dict) -> str:
+    return f"{begin(name)}\n\n{BLOCKS[name](r)}\n\n{end(name)}"
 
 
 def results_md(r: dict) -> str:
@@ -180,6 +289,10 @@ def results_md(r: dict) -> str:
                 "synthetic data and a rule-based reader; see the README's Limitations section.",
                 "## Headline",
                 headline(r),
+                "## Findings",
+                findings(r),
+                "## Synthetic world",
+                world_table(r),
                 "## Question mix",
                 "| Type / expected / reason | Count |\n|---|---|\n" + mix,
                 "## Arms",
@@ -203,13 +316,22 @@ def results_md(r: dict) -> str:
     )
 
 
+def _pattern(name: str) -> re.Pattern:
+    return re.compile(re.escape(begin(name)) + r".*?" + re.escape(end(name)), re.S)
+
+
+def readme_render(text: str, r: dict) -> str:
+    for name in BLOCKS:
+        pattern = _pattern(name)
+        if not pattern.search(text):
+            raise ValueError(f"README is missing the generated block '{name}'")
+        text = pattern.sub(lambda _, n=name: render_block(n, r), text)
+    return text
+
+
 def update_readme(readme: Path, r: dict) -> bool:
     text = readme.read_text("utf-8")
-    pattern = re.compile(re.escape(BEGIN) + r".*?" + re.escape(END), re.S)
-    if not pattern.search(text):
-        raise ValueError("README has no generated block markers")
-    new = pattern.sub(lambda _: readme_block(r), text)
-    changed = new != text
-    if changed:
+    new = readme_render(text, r)
+    if new != text:
         readme.write_text(new, encoding="utf-8", newline="\n")
-    return changed
+    return new != text

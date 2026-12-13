@@ -106,11 +106,10 @@ def main(argv: list[str] | None = None) -> int:
         old_md = md_path.read_text("utf-8") if md_path.exists() else ""
         if args.check:
             readme = args.readme.read_text("utf-8")
-            block = report_mod.readme_block(results)
             stale = []
             if md != old_md:
                 stale.append(str(md_path))
-            if block not in readme:
+            if report_mod.readme_render(readme, results) != readme:
                 stale.append(str(args.readme))
             if stale:
                 print("out of date with results.json: " + ", ".join(stale), file=sys.stderr)
