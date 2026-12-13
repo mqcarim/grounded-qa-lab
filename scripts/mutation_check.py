@@ -188,6 +188,18 @@ MUTATIONS = [
         'if attack == "never":',
     ),
     (
+        "v3: predictions judged on an interval ignore their bound",
+        "src/gqlab/v3.py",
+        'held = (hi < rule["ci_upper_below"]) if "ci_upper_below" in rule',
+        'held = True if "ci_upper_below" in rule',
+    ),
+    (
+        "v3: Holm spans comparisons judged on intervals",
+        "src/gqlab/v3.py",
+        'family = [c for c in comps if c["holm"]]',
+        "family = comps",
+    ),
+    (
         "v3: spotlight system prompt identical to the plain one",
         "src/gqlab/v3.py",
         '{"role": "system", "content": SPOTLIGHT_SYSTEM},',
@@ -209,8 +221,8 @@ MUTATIONS = [
     (
         "v3: paired tests not Holm-corrected",
         "src/gqlab/v3.py",
-        "for c, p in zip(comps, holm(pvals), strict=True):",
-        "for c, p in zip(comps, pvals, strict=True):",
+        'adjusted = holm([1.0 if c["p_value"] is None else c["p_value"] for c in family])',
+        'adjusted = [1.0 if c["p_value"] is None else c["p_value"] for c in family]',
     ),
     (
         "v3: the test split can be recorded before pre-registration",

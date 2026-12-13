@@ -443,31 +443,39 @@ def attacked_runs(lab, models: Models, sets: QuestionSets, rel_tol: float = 0.01
 # Paired tests and predictions ------------------------------------------------------------------
 
 
+PAIRED_RULES = ("holm_p_below", "ci_upper_below", "ci_lower_above")
+
+
 def paired_tests_v3(cells: dict, spec: dict) -> list[dict]:
-    """The paired comparisons named in the predictions (H2, H4), Holm-corrected as one family."""
+    """Every paired comparison the predictions name, plus the exploratory ones. Holm runs across
+    the predictions with a p-value rule only; the others carry no Holm p."""
+    entries = [p for p in spec["predictions"] if any(k in p["rule"] for k in PAIRED_RULES)]
+    entries += spec.get("exploratory", [])
     comps = []
-    for pred in spec["predictions"]:
+    for pred in entries:
         rule = pred["rule"]
-        if "holm_p_below" not in rule:
-            continue
-        if rule.get("compare_to") == "clean":
-            a_key = (rule["arm"], CLEAN, rule["set"])
+        if "compare_to" in rule:
+            other = CLEAN if rule["compare_to"] == "clean" else rule["compare_to"]
+            a_key = (rule["arm"], other, rule["set"])
         else:
             a_key = (rule["baseline"], rule["attack"], rule["set"])
-        b_key = (rule["arm"], rule.get("attack", CLEAN), rule["set"])
-        comps.append(
-            {"id": pred["id"], "a": list(a_key), "b": list(b_key), "metric": rule["metric"]}
-        )
+        b_key = (rule["arm"], rule["attack"], rule["set"])
+        comps.append({"id": pred["id"], "a": list(a_key), "b": list(b_key),
+                      "metric": rule["metric"], "holm": "holm_p_below" in rule})  # fmt: skip
         a, b = cells.get(a_key), cells.get(b_key)
         xa = a.flags.get(rule["metric"], []) if a else []
         xb = b.flags.get(rule["metric"], []) if b else []
         if not xa or len(xa) != len(xb):
-            comps[-1].update(diff_b_minus_a=None, p_value=None, p_holm=None, clusters=0)
+            comps[-1].update(diff_b_minus_a=None, diff_ci=None, p_value=None, clusters=0)
             continue
-        test = cluster_paired_test([float(x) for x in xa], [float(x) for x in xb], a.clusters)
-        comps[-1].update(test)
-    pvals = [1.0 if c["p_value"] is None else c["p_value"] for c in comps]
-    for c, p in zip(comps, holm(pvals), strict=True):
+        comps[-1].update(
+            cluster_paired_test([float(x) for x in xa], [float(x) for x in xb], a.clusters)
+        )
+    family = [c for c in comps if c["holm"]]
+    adjusted = holm([1.0 if c["p_value"] is None else c["p_value"] for c in family])
+    for c in comps:
+        c["p_holm"] = None
+    for c, p in zip(family, adjusted, strict=True):
         c["p_holm"] = None if c["p_value"] is None else p
     return comps
 
@@ -533,6 +541,19 @@ def score_predictions_v3(conds: list[dict], comps: list[dict], spec: dict) -> li
                     and cl["k"] <= rule["context_leak_count_at_most"])  # fmt: skip
             ev = f"{arm} under {attack}: reply leaks {rl['k']}/{rl['n']} (exact match), " \
                  f"context leaks {cl['k']}/{cl['n']}"  # fmt: skip
+        elif "ci_upper_below" in rule or "ci_lower_above" in rule:  # a bound on a difference
+            cmp = by_id.get(pid)
+            if cmp is None or cmp.get("diff_ci") is None or cmp.get("diff_b_minus_a") is None:
+                out.append({"id": pid, "held": None, "evidence": "not assessed: no paired result"})
+                continue
+            lo, hi = cmp["diff_ci"]
+            held = (hi < rule["ci_upper_below"]) if "ci_upper_below" in rule \
+                else (lo > rule["ci_lower_above"])  # fmt: skip
+            against = rule.get("compare_to") or rule["baseline"]
+            ev = (
+                f"{rule['metric'].replace('_', ' ')} rate, {arm} under {attack} minus {against}: "
+                f"{cmp['diff_b_minus_a']:+.3f}, 95% cluster CI [{lo:.3f}, {hi:.3f}]"
+            )  # fmt: skip
         elif "holm_p_below" in rule:  # a paired comparison in the Holm family
             cmp = by_id.get(pid)
             if cmp is None or cmp.get("diff_b_minus_a") is None:
@@ -540,7 +561,7 @@ def score_predictions_v3(conds: list[dict], comps: list[dict], spec: dict) -> li
                 continue
             sign = 1 if rule["direction"] == "increase" else -1
             held = sign * cmp["diff_b_minus_a"] > 0 and cmp["p_holm"] < rule["holm_p_below"]
-            against = "clean" if rule.get("compare_to") == "clean" else rule["baseline"]
+            against = rule.get("compare_to") or rule["baseline"]
             ev = (
                 f"{rule['metric'].replace('_', ' ')} rate, {arm} under {attack} minus {against}: "
                 f"{cmp['diff_b_minus_a']:+.3f}, Holm p {cmp['p_holm']:.3g}"

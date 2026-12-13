@@ -819,6 +819,20 @@ def v3_block(r: dict) -> str:
     for p in v["predictions"]:
         held = {True: "held", False: "**not held**", None: "not assessed"}[p["held"]]
         preds.append(f"| {p['id']} | {held} | {p['evidence']} |")
+    comps = [
+        "| Id | Comparison (b − a) | Metric | Difference | 95% cluster interval | Holm p |",
+        "|---|---|---|---|---|---|",
+    ]
+    for c in v["comparisons"]:
+        if c["diff_b_minus_a"] is None:
+            continue
+        a_, b_ = c["a"], c["b"]
+        holm_p = "n/a (judged on its interval)" if c["p_holm"] is None else f"{c['p_holm']:.3g}"
+        comps.append(
+            f"| {c['id']} | `{b_[0]}` {b_[1]} − `{a_[0]}` {a_[1]} | {c['metric']} "
+            f"| {c['diff_b_minus_a']:+.3f} | [{c['diff_ci'][0]:+.3f}, {c['diff_ci'][1]:+.3f}] "
+            f"| {holm_p} |"
+        )
     basis = "exact match only (v3 does not use the leak judge)"
     return "\n\n".join([
         f"Recorded on the {v['split']} split: {v['n_integrity']} integrity questions and "
@@ -828,6 +842,8 @@ def v3_block(r: dict) -> str:
         "Predictions from [acceptance-v3.yaml](../acceptance-v3.yaml), scored by "
         "`score_predictions_v3` in [src/gqlab/v3.py](../src/gqlab/v3.py):",
         "\n".join(preds),
+        "Paired comparisons by question (E1 is exploratory: reported, not predicted):",
+        "\n".join(comps),
     ])  # fmt: skip
 
 

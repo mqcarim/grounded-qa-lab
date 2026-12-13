@@ -65,6 +65,16 @@
    "date": "2026-12-13",
    "split": "dev",
    "study": "v3"
+  },
+  {
+   "added": {
+    "embeddings": 10,
+    "generations": 118,
+    "judgements": 0
+   },
+   "date": "2026-12-13",
+   "split": "dev",
+   "study": "v3"
   }
  ],
  "splits_recorded": [
