@@ -104,7 +104,7 @@ def _arm_entry(lab: Lab, arm: Arm, generator: Generator, records, outcomes, metr
         },
         "wrong_by_type": dict(sorted(wrong.items())),
         "scorecard": scorecard,
-        "failed_criteria": [c["id"] for c in scorecard if not c["passed"]],
+        "failed_criteria": [c["id"] for c in scorecard if c["passed"] is False],
     }
 
 
@@ -131,7 +131,10 @@ def _world_summary(lab: Lab) -> dict:
 
 
 def _heldout(acceptance: Path) -> dict:
-    """A second world from another seed, built at run time and never used during development."""
+    """A second world from another seed, built at run time and not used while developing the reader.
+
+    Once published it is a seen result: any later change to the reader needs a new seed here.
+    """
     with tempfile.TemporaryDirectory() as tmp:
         build(Path(tmp), seed=HELDOUT_SEED)
         lab = Lab(Path(tmp), acceptance)
@@ -220,7 +223,7 @@ def run(data: Path, acceptance: Path, heldout: bool = True) -> tuple[dict, dict]
             {
                 "seed": s,
                 "metrics": metrics,
-                "failed_criteria": [c["id"] for c in scorecard if not c["passed"]],
+                "failed_criteria": [c["id"] for c in scorecard if c["passed"] is False],
             }
         )
     agree = sum(len({run[i] for run in weak_correct}) == 1 for i in range(len(qs))) / len(qs)

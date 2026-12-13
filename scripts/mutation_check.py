@@ -81,7 +81,25 @@ def _copy(dst: Path) -> None:
     shutil.copytree(ROOT, dst, ignore=ignore, dirs_exist_ok=True)
 
 
+def _pytest(work: Path) -> int:
+    return subprocess.run(
+        [sys.executable, "-m", "pytest", "-x", "-q", "-p", "no:cacheprovider"],
+        cwd=work,
+        env={**os.environ, "PYTHONPATH": str(work / "src")},
+        capture_output=True,
+        text=True,
+    ).returncode
+
+
 def main() -> int:
+    # Control: the unmutated copy must pass, or every "caught" below would be meaningless.
+    with tempfile.TemporaryDirectory() as tmp:
+        work = Path(tmp) / "repo"
+        _copy(work)
+        if _pytest(work) != 0:
+            print("CONTROL FAILED: the unmutated suite does not pass in a copy")
+            return 1
+        print("control   unmutated suite passes")
     survived = 0
     for name, rel, old, new in MUTATIONS:
         with tempfile.TemporaryDirectory() as tmp:
@@ -94,14 +112,7 @@ def main() -> int:
                 survived += 1
                 continue
             target.write_text(text.replace(old, new), encoding="utf-8", newline="\n")
-            result = subprocess.run(
-                [sys.executable, "-m", "pytest", "-x", "-q", "-p", "no:cacheprovider"],
-                cwd=work,
-                env={**os.environ, "PYTHONPATH": str(work / "src")},
-                capture_output=True,
-                text=True,
-            )
-            if result.returncode == 0:
+            if _pytest(work) == 0:
                 print(f"SURVIVED  {name}")
                 survived += 1
             else:

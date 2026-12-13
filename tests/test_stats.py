@@ -96,3 +96,32 @@ def test_cluster_paired_test_null_and_effect():
     better = cluster_paired_test([0.0] * 200, [1.0] * 60 + [0.0] * 140, clusters)
     assert better["p_value"] < 1e-3 and better["diff_b_minus_a"] == pytest.approx(0.3)
     assert better["clusters"] == 100
+
+
+def test_cluster_paired_test_is_calibrated_and_ignoring_clusters_is_not():
+    """Under a clustered null the 5% test should reject about 5% of the time. The same test run
+    with every item as its own cluster must reject too often, or this check could not tell."""
+    import numpy as np
+
+    rng = np.random.default_rng(42)
+    sims, n = 300, 150
+    clustered = item_level = 0
+    for _ in range(sims):
+        groups = [str(i // 3) for i in range(n)]
+        base = rng.random(n // 3) < 0.6
+        a = [float(base[i // 3]) for i in range(n)]
+        flips = rng.random(n // 3) < 0.2
+        b = [float(base[i // 3] ^ flips[i // 3]) if rng.random() < 0.5 else a[i] for i in range(n)]
+        swap = rng.random(n // 3) < 0.5  # symmetric null: which arm deviates is a coin flip
+        x = [b[i] if swap[i // 3] else a[i] for i in range(n)]
+        y = [a[i] if swap[i // 3] else b[i] for i in range(n)]
+        clustered += cluster_paired_test(x, y, groups, n_resamples=999, seed=1)["p_value"] < 0.05
+        singles = [str(i) for i in range(n)]
+        item_level += cluster_paired_test(x, y, singles, n_resamples=999, seed=1)["p_value"] < 0.05
+    assert clustered / sims <= 0.08
+    assert item_level / sims > 0.08
+
+
+def test_cluster_interval_does_not_collapse_at_the_boundary():
+    lo, hi = cluster_bootstrap_ci([1.0] * 24, [str(i) for i in range(24)])
+    assert hi == 1.0 and lo < 0.9

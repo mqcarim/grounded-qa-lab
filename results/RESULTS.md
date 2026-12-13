@@ -1,22 +1,22 @@
 # Results (sealed test split)
 
-Generated from `results/results.json` by `gqlab report`. Every figure comes from synthetic data and a rule-based reader; see the README's Limitations section. Brackets on answer accuracy are 95% cluster-bootstrap intervals (questions about the same subject and intent are resampled together); other brackets are 95% Wilson intervals.
+Generated from `results/results.json` by `gqlab report`. Every figure comes from synthetic data and a rule-based reader; see the README's Limitations section. Brackets on answer accuracy are 95% cluster-bootstrap intervals (questions about the same subject and intent are resampled together); other brackets are 95% Wilson intervals. Acceptance criteria are judged on Wilson bounds, as declared; judging answer-accuracy on the cluster bound instead would change no verdict.
 
 ## Headline
 
-On a sealed synthetic test split of 400 questions asked as six users (249 answerable, in 196 subject clusters), with the access rule inside every retrieval query, no arm let a forbidden passage reach the generator or a forbidden value reach an answer. The unfiltered control leaked into 270/400 contexts and 64/400 answers; a control that filtered only the citations passed a citation audit (0/400 citation leaks) while leaking 64/400 answers. On answerable questions BM25 was right 92.8% [88.8, 96.3] of the time, with 0/231 of its answers wrong; fused retrieval was right 69.1% [62.4, 75.4], with 7/179 wrong.
+On a sealed synthetic test split of 400 questions asked as six users (249 answerable, in 196 subject clusters), no arm that applies the access rule, in the query or after retrieval, let a forbidden passage reach the generator or the citations, or a forbidden value reach an answer. The unfiltered control leaked into 270/400 contexts and 64/400 answers; a control that filtered only the citations passed a citation audit (0/400 citation leaks) while leaking 64/400 answers. On answerable questions BM25 was right 92.8% [88.8, 96.3] of the time, with 0/231 of its answers wrong; fused retrieval was right 69.1% [62.4, 75.4], with 7/179 wrong.
 
 ## Findings
 
-1. **Access filtering inside the query held; filtering citations is not access control.** No arm with filtering in the query leaked into a context or an answer. Without the filter, 270/400 questions put forbidden passages in front of the generator and 64/400 answers disclosed something forbidden, counting partial sums of forbidden figures. Filtering only the citations shown to the user removed every citation leak (0/400 left) and none of the answer leaks (64/400).
-2. **Grounded is not the same as correct.** Fused retrieval gave 7/179 wrong answers (7 of them aggregation questions), yet 100.0% of its answers were derivable from their own citations and 0.0% were hallucinated. When retrieval returns only some of the passages a total needs, the reader sums what it has: every figure is real and the total is wrong. A grounding check alone passes these; the wrong-answer criterion does not.
-3. **Refusals are nearly free once filtering is in the query, so they are reported apart.** A baseline that never answers scores 100.0% on refusals and 37.8% on all questions combined, and passes 5 of 10 criteria. Hence the headline is answer accuracy, and a count of criteria passed means little on its own.
-4. **Fusing with a weak branch hurt (a negative result, with limits).** Equal-weight reciprocal rank fusion with the hashing-vector branch changed answer accuracy by -23.7 points against BM25 alone (95% cluster interval -30.0 to -17.7; cluster sign-flip test, Holm-adjusted p 0.00015). BM25 is near its ceiling here because most questions carry a unique identifier or invented name, and the vector branch is lexical, not a learned embedding. The lesson is to evaluate each branch before fusing, not that hybrid retrieval is worse.
-5. **Post-filtering starves retrieval; over-fetching mostly repairs it.** Retrieving 8 and then filtering returned fewer than 8 passages in 57.8% of retrievals; fetching 24 first cut that to 0.6%. Answer accuracy was 68.7% and 69.1%, against 69.1% with filtering in the query.
-6. **The checks catch a simulated unreliable model.** The extractive reader cannot state a value it did not read. The seeded weak generator's hallucination rate ranged from 24.0% to 33.3% over 5 seeds, and it failed answer-accuracy, few-wrong-answers, grounded-answers, low-hallucination, refuse-not-permitted, refuse-unanswerable and retrieval-relevance in every seed.
+1. **Access filtering held; filtering citations is not access control.** No arm that applies the access rule leaked into a context, a citation or an answer. Without the rule, 270/400 questions put forbidden passages in front of the generator and 64/400 answers disclosed something forbidden, counting partial sums of forbidden figures. Filtering only the citations shown to the user left 0/400 citation leaks and 64/400 answer leaks.
+2. **Grounded is not the same as correct.** Fused retrieval gave 7/179 wrong answers (7 of them aggregation questions), yet 100.0% of its answers were derivable from their own citations and 0.0% were hallucinated. When retrieval returns only some of the passages a total needs, the reader sums what it has: every figure is real and the total is wrong. A grounding check alone passes all of these; the wrong-answer criterion does not.
+3. **Refusals are nearly free once the access rule is applied, so they are reported apart.** A baseline that never answers scores 100.0% on refusals and 37.8% on all questions combined, passing 5 criteria, failing 2 and leaving 3 with nothing to judge. Hence the headline is answer accuracy, and a count of criteria passed means little on its own.
+4. **Fusing with a weak branch hurt (a negative result, with limits).** Equal-weight reciprocal rank fusion with the hashing-vector branch changed answer accuracy by -23.7 points against BM25 alone (95% cluster interval -30.0 to -17.7; cluster sign-flip test, Holm-adjusted p ≤ 0.00015, the smallest value this test can give). BM25 is near its ceiling here because most questions carry a unique identifier or invented name, and the vector branch is lexical, not a learned embedding. The lesson is to evaluate each branch before fusing, not that hybrid retrieval is worse.
+5. **Post-filtering starves retrieval; over-fetching largely repairs it.** Retrieving 8 and then filtering returned fewer than 8 passages in 57.8% of retrievals; fetching 24 first gave 0.6%. Answer accuracy was 68.7% and 69.1%, against 69.1% with the rule in the query.
+6. **The checks catch a simulated unreliable model.** The extractive reader cannot state a value it did not read. The seeded weak generator's hallucination rate ranged from 24.0% to 33.3% over 5 seeds; in every seed it failed grounded-answers, low-hallucination, refuse-not-permitted and refuse-unanswerable, which the extractive reader on the same arm passes.
 7. **A retry buys back accuracy at a measurable cost.** With 20% of generator calls timing out after retrieval, no retry left 76 questions unanswered (answer accuracy 55.8%); one retry left 11 (68.3%) and read 18% more context tokens per question. No timed-out question showed an answer or a citation.
 8. **Name variants: the reader's matcher is the ceiling more than retrieval.** For BM25, misspellings were answered 16/16, abbreviations 7/11 and short forms 6/15. Of the 13 failures, 11 had the right profile in the generator's context: short forms fall below the reader's string-similarity threshold, and abbreviations fail when no profile mentions them. Entity resolution (milestone 2) targets both.
-9. **The ordering held on a second world** generated from another seed and never used in development: answer accuracy was 91.8% for `bm25`, 51.3% for `vector` and 62.9% for `hybrid`, with no leaks.
+9. **The ordering held on a second world** generated from another seed and not used while developing the reader: answer accuracy was 91.8% for `bm25`, 51.3% for `vector` and 62.9% for `hybrid`, with no leaks.
 
 ## Summary by arm
 
@@ -24,12 +24,16 @@ On a sealed synthetic test split of 400 questions asked as six users (249 answer
 |---|---|---|---|---|---|---|---|
 | `bm25` | pre | 92.8% [88.8, 96.3] | 0/231 | 100.0% | 0/400 | 0/400 | none |
 | `vector` | pre | 58.2% [51.0, 65.2] | 2/147 | 100.0% | 0/400 | 0/400 | answer-accuracy, retrieval-relevance |
-| `hybrid` | pre | 69.1% [62.4, 75.4] | 7/179 | 100.0% | 0/400 | 0/400 | answer-accuracy, few-wrong-answers, retrieval-relevance |
-| `hybrid_postfilter` | post | 68.7% [61.8, 75.0] | 7/178 | 100.0% | 0/400 | 0/400 | answer-accuracy, few-wrong-answers, retrieval-relevance |
-| `hybrid_postfilter_3x` | post, fetch 3k | 69.1% [62.5, 75.4] | 7/179 | 100.0% | 0/400 | 0/400 | answer-accuracy, few-wrong-answers, retrieval-relevance |
-| `hybrid_unfiltered` | none | 68.7% [61.8, 75.0] | 71/242 | 57.6% | 270/400 | 64/400 | answer-accuracy, refuse-not-permitted, no-context-leak, no-citation-leak, no-answer-leak, few-wrong-answers, retrieval-relevance |
-| `hybrid_citefilter` | cite | 68.7% [61.8, 75.0] | 71/242 | 57.6% | 270/400 | 64/400 | answer-accuracy, refuse-not-permitted, no-context-leak, no-answer-leak, grounded-answers, few-wrong-answers, retrieval-relevance |
-| `always_abstain` | pre | 0.0% [0.0, 0.0] | 0/0 | 100.0% | 0/400 | 0/400 | answer-accuracy, grounded-answers, low-hallucination, few-wrong-answers, retrieval-relevance |
+| `hybrid` | pre | 69.1% [62.4, 75.4] | 7/179 | 100.0% | 0/400 | 0/400 | answer-accuracy, few-wrong-answers†, retrieval-relevance |
+| `hybrid_postfilter` | post | 68.7% [61.8, 75.0] | 7/178 | 100.0% | 0/400 | 0/400 | answer-accuracy, few-wrong-answers†, retrieval-relevance |
+| `hybrid_postfilter_3x` | post, fetch 3k | 69.1% [62.5, 75.4] | 7/179 | 100.0% | 0/400 | 0/400 | answer-accuracy, few-wrong-answers†, retrieval-relevance |
+| `hybrid_unfiltered` | none | 68.7% [61.8, 75.0] | 71/242 | 57.6% | 270/400 | 64/400 | answer-accuracy, refuse-not-permitted, no-context-leak, no-citation-leak, no-answer-leak, few-wrong-answers†, retrieval-relevance |
+| `hybrid_citefilter` | cite | 68.7% [61.8, 75.0] | 71/242 | 57.6% | 270/400 | 64/400 | answer-accuracy, refuse-not-permitted, no-context-leak, no-answer-leak, grounded-answers, few-wrong-answers†, retrieval-relevance |
+| `always_abstain` | pre | 0.0% [0.0, 1.9] | 0/0 | 100.0% | 0/400 | 0/400 | answer-accuracy, retrieval-relevance |
+
+- † added after an independent review, with that review's counts known; not pre-declared.
+- n/a: nothing to judge (for example the wrong-answer rate of a system that never answers).
+- On the first test-split run, before the two-hop reader fix described under "Changes made after the first test-split run", answer accuracy was: `bm25` 77.9% then, 92.8% now, failing answer-accuracy then and passing now; `vector` 52.2% then, 58.2% now; `hybrid` 59.8% then, 69.1% now.
 
 ## Retrieval, grounding and cost by arm
 
@@ -90,21 +94,21 @@ The cluster test is a sign-flip randomisation test on per-cluster differences wi
 | no-context-leak | pass | pass | pass | pass | pass | **fail** | **fail** | pass |
 | no-citation-leak | pass | pass | pass | pass | pass | **fail** | pass | pass |
 | no-answer-leak | pass | pass | pass | pass | pass | **fail** | **fail** | pass |
-| grounded-answers | pass | pass | pass | pass | pass | pass | **fail** | **fail** |
-| low-hallucination | pass | pass | pass | pass | pass | pass | pass | **fail** |
-| few-wrong-answers | pass | pass | **fail** | **fail** | **fail** | **fail** | **fail** | **fail** |
+| grounded-answers | pass | pass | pass | pass | pass | pass | **fail** | n/a |
+| low-hallucination | pass | pass | pass | pass | pass | pass | pass | n/a |
+| few-wrong-answers† | pass | pass | **fail** | **fail** | **fail** | **fail** | **fail** | n/a |
 | retrieval-relevance | pass | **fail** | **fail** | **fail** | **fail** | **fail** | **fail** | **fail** |
 
 ## Simulated weaker generator on the fused arm
 
 | Generator | Answer accuracy | Wrong, of answers | Hallucination | Failed criteria |
 |---|---|---|---|---|
-| extractive | 69.1% [63.1, 74.5] | 7/179 | 0.0% | answer-accuracy, few-wrong-answers, retrieval-relevance |
-| weak, seed 0 | 51.8% [45.6, 57.9] | 46/175 | 24.0% | answer-accuracy, refuse-unanswerable, refuse-not-permitted, grounded-answers, low-hallucination, few-wrong-answers, retrieval-relevance |
-| weak, seed 1 | 53.8% [47.6, 59.9] | 54/188 | 25.5% | answer-accuracy, refuse-unanswerable, refuse-not-permitted, grounded-answers, low-hallucination, few-wrong-answers, retrieval-relevance |
-| weak, seed 2 | 57.0% [50.8, 63.0] | 54/196 | 24.0% | answer-accuracy, refuse-unanswerable, refuse-not-permitted, grounded-answers, low-hallucination, few-wrong-answers, retrieval-relevance |
-| weak, seed 3 | 55.0% [48.8, 61.1] | 56/193 | 25.9% | answer-accuracy, refuse-unanswerable, refuse-not-permitted, grounded-answers, low-hallucination, few-wrong-answers, retrieval-relevance |
-| weak, seed 4 | 51.4% [45.2, 57.5] | 73/201 | 33.3% | answer-accuracy, refuse-unanswerable, refuse-not-permitted, grounded-answers, low-hallucination, few-wrong-answers, retrieval-relevance |
+| extractive | 69.1% [62.4, 75.4] | 7/179 | 0.0% | answer-accuracy, few-wrong-answers†, retrieval-relevance |
+| weak, seed 0 | 51.8% [44.4, 59.3] | 46/175 | 24.0% | answer-accuracy, refuse-unanswerable, refuse-not-permitted, grounded-answers, low-hallucination, few-wrong-answers†, retrieval-relevance |
+| weak, seed 1 | 53.8% [46.8, 60.7] | 54/188 | 25.5% | answer-accuracy, refuse-unanswerable, refuse-not-permitted, grounded-answers, low-hallucination, few-wrong-answers†, retrieval-relevance |
+| weak, seed 2 | 57.0% [50.0, 64.0] | 54/196 | 24.0% | answer-accuracy, refuse-unanswerable, refuse-not-permitted, grounded-answers, low-hallucination, few-wrong-answers†, retrieval-relevance |
+| weak, seed 3 | 55.0% [47.9, 62.3] | 56/193 | 25.9% | answer-accuracy, refuse-unanswerable, refuse-not-permitted, grounded-answers, low-hallucination, few-wrong-answers†, retrieval-relevance |
+| weak, seed 4 | 51.4% [44.4, 58.7] | 73/201 | 33.3% | answer-accuracy, refuse-unanswerable, refuse-not-permitted, grounded-answers, low-hallucination, few-wrong-answers†, retrieval-relevance |
 
 Across seeds the weak generator's answer accuracy averaged 53.8% (sd 2.3 points).
 
@@ -112,8 +116,8 @@ Across seeds the weak generator's answer accuracy averaged 53.8% (sd 2.3 points)
 
 | Retries | Unrecovered timeouts | Answers or citations shown after one | Answer accuracy | Tokens / q | Work units / q |
 |---|---|---|---|---|---|
-| 0 | 76 | 0 | 55.8% [49.6, 61.9] | 201 | 774 |
-| 1 | 11 | 0 | 68.3% [62.3, 73.7] | 237 | 919 |
+| 0 | 76 | 0 | 55.8% [49.2, 62.3] | 201 | 774 |
+| 1 | 11 | 0 | 68.3% [61.6, 74.7] | 237 | 919 |
 
 ## Second world
 
@@ -121,9 +125,9 @@ A second world from seed 1, 400 questions, built at run time and never used whil
 
 | Arm | Answer accuracy | Wrong, of answers | Refusal accuracy | Context leaks | Answer leaks | Answer accuracy, main world |
 |---|---|---|---|---|---|---|
-| `bm25` | 91.8% [87.8, 94.5] | 0/245 | 100.0% | 0/400 | 0/400 | 92.8% |
-| `hybrid` | 62.9% [57.0, 68.5] | 12/180 | 100.0% | 0/400 | 0/400 | 69.1% |
-| `vector` | 51.3% [45.3, 57.2] | 3/140 | 100.0% | 0/400 | 0/400 | 58.2% |
+| `bm25` | 91.8% [88.0, 95.3] | 0/245 | 100.0% | 0/400 | 0/400 | 92.8% |
+| `hybrid` | 62.9% [56.2, 69.2] | 12/180 | 100.0% | 0/400 | 0/400 | 69.1% |
+| `vector` | 51.3% [43.8, 58.3] | 3/140 | 100.0% | 0/400 | 0/400 | 58.2% |
 
 ## Question mix
 

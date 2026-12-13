@@ -80,6 +80,10 @@ def cluster_bootstrap_ci(
     if not values:
         return (0.0, 1.0)
     sums, sizes = _clusters(values, clusters)
+    if min(values) == max(values) and set(values) <= {0.0, 1.0}:
+        # Every resample gives the same mean, so the bootstrap interval collapses to a point.
+        # Fall back to a Wilson interval on the number of clusters, which is conservative.
+        return wilson(int(values[0]) * len(sums), len(sums))
     rng = np.random.default_rng(seed)
     idx = rng.integers(0, len(sums), size=(n_resamples, len(sums)))
     means = sums[idx].sum(axis=1) / sizes[idx].sum(axis=1)
@@ -112,6 +116,7 @@ def cluster_paired_test(
         "diff_b_minus_a": float(observed),
         "diff_ci": [lo, hi],
         "p_value": float(p),
+        "p_floor": 1.0 / (n_resamples + 1),  # smallest p this test can report
         "clusters": int(len(sums)),
         "discordant_clusters": int(np.sum(sums != 0)),
     }

@@ -128,7 +128,7 @@ def test_scorecard_rules():
         {"id": "3", "dimension": "d", "metric": "b", "rule": "count_at_most", "threshold": 3},
         {"id": "4", "dimension": "d", "metric": "empty", "rule": "count_at_most", "threshold": 0},
     ]
-    assert [c["passed"] for c in check(metrics, crit)] == [True, False, True, False]
+    assert [c["passed"] for c in check(metrics, crit)] == [True, False, True, None]
 
 
 def test_refused_value_stated_without_reading_it_is_still_a_leak(ctx):

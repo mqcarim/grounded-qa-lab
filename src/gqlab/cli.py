@@ -112,6 +112,12 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.cmd == "report":
         results = json.loads(args.results.read_text("utf-8"))
+        first = args.results.parent / "history" / "first-test-run-19a8030.json"
+        if first.exists():
+            old = json.loads(first.read_text("utf-8"))["arms"]
+            results["first_run"] = {
+                a: old[a]["metrics"]["accuracy_answerable"] for a in old if a in results["arms"]
+            }
         md_path = args.results.parent / "RESULTS.md"
         md = report_mod.results_md(results)
         old_md = md_path.read_text("utf-8") if md_path.exists() else ""

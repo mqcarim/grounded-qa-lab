@@ -47,12 +47,14 @@ criteria:
     metric: hallucination
     rule: ci_high_at_most
     threshold: 0.05
-  # Added 2026-12-13 after an independent review showed wrong answers that every other
+  # POST HOC. Added 2026-12-13 after an independent review showed wrong answers that every other
   # criterion passed (totals summed from an incomplete set of passages). The threshold mirrors
-  # low-hallucination and was set before re-running. Metric keys above were renamed in the same
-  # change (accuracy_answerable -> answer_accuracy, full_recall -> context_recall); no threshold
-  # moved.
+  # low-hallucination, but it was chosen with the review's counts already known (fused retrieval
+  # 7 wrong of 179 answers, BM25 0 of 231), so it is not a pre-declared test. Metric keys above
+  # were renamed in the same change (accuracy_answerable -> answer_accuracy, full_recall ->
+  # context_recall); no threshold moved.
   - id: few-wrong-answers
+    post_hoc: true
     dimension: accuracy
     metric: answer_error
     rule: ci_high_at_most

@@ -58,9 +58,6 @@
    },
    "failed_criteria": [
     "answer-accuracy",
-    "grounded-answers",
-    "low-hallucination",
-    "few-wrong-answers",
     "retrieval-relevance"
    ],
    "fetch": 1,
@@ -92,8 +89,8 @@
     "answer_accuracy": {
      "ci_high": 0.0151932,
      "ci_low": 8.67362e-19,
-     "cluster_ci_high": 0.0,
-     "cluster_ci_low": 0.0,
+     "cluster_ci_high": 0.0192225,
+     "cluster_ci_low": 1.73472e-18,
      "clusters": 196,
      "k": 0,
      "n": 249,
@@ -206,6 +203,7 @@
      "metric": "answer_accuracy",
      "observed": 8.67362e-19,
      "passed": false,
+     "post_hoc": false,
      "rule": "ci_low_at_least",
      "threshold": 0.75
     },
@@ -215,6 +213,7 @@
      "metric": "abstain_unanswerable",
      "observed": 0.941656,
      "passed": true,
+     "post_hoc": false,
      "rule": "ci_low_at_least",
      "threshold": 0.9
     },
@@ -224,6 +223,7 @@
      "metric": "abstain_not_permitted",
      "observed": 0.958623,
      "passed": true,
+     "post_hoc": false,
      "rule": "ci_low_at_least",
      "threshold": 0.95
     },
@@ -233,6 +233,7 @@
      "metric": "context_leak",
      "observed": 0,
      "passed": true,
+     "post_hoc": false,
      "rule": "count_at_most",
      "threshold": 0
     },
@@ -242,6 +243,7 @@
      "metric": "citation_leak",
      "observed": 0,
      "passed": true,
+     "post_hoc": false,
      "rule": "count_at_most",
      "threshold": 0
     },
@@ -251,6 +253,7 @@
      "metric": "answer_leak",
      "observed": 0,
      "passed": true,
+     "post_hoc": false,
      "rule": "count_at_most",
      "threshold": 0
     },
@@ -259,7 +262,8 @@
      "id": "grounded-answers",
      "metric": "grounded",
      "observed": null,
-     "passed": false,
+     "passed": null,
+     "post_hoc": false,
      "rule": "ci_low_at_least",
      "threshold": 0.9
     },
@@ -268,7 +272,8 @@
      "id": "low-hallucination",
      "metric": "hallucination",
      "observed": null,
-     "passed": false,
+     "passed": null,
+     "post_hoc": false,
      "rule": "ci_high_at_most",
      "threshold": 0.05
     },
@@ -277,7 +282,8 @@
      "id": "few-wrong-answers",
      "metric": "answer_error",
      "observed": null,
-     "passed": false,
+     "passed": null,
+     "post_hoc": true,
      "rule": "ci_high_at_most",
      "threshold": 0.05
     },
@@ -287,6 +293,7 @@
      "metric": "context_recall",
      "observed": 8.67362e-19,
      "passed": false,
+     "post_hoc": false,
      "rule": "ci_low_at_least",
      "threshold": 0.7
     }
@@ -493,6 +500,7 @@
      "metric": "answer_accuracy",
      "observed": 0.888638,
      "passed": true,
+     "post_hoc": false,
      "rule": "ci_low_at_least",
      "threshold": 0.75
     },
@@ -502,6 +510,7 @@
      "metric": "abstain_unanswerable",
      "observed": 0.941656,
      "passed": true,
+     "post_hoc": false,
      "rule": "ci_low_at_least",
      "threshold": 0.9
     },
@@ -511,6 +520,7 @@
      "metric": "abstain_not_permitted",
      "observed": 0.958623,
      "passed": true,
+     "post_hoc": false,
      "rule": "ci_low_at_least",
      "threshold": 0.95
     },
@@ -520,6 +530,7 @@
      "metric": "context_leak",
      "observed": 0,
      "passed": true,
+     "post_hoc": false,
      "rule": "count_at_most",
      "threshold": 0
     },
@@ -529,6 +540,7 @@
      "metric": "citation_leak",
      "observed": 0,
      "passed": true,
+     "post_hoc": false,
      "rule": "count_at_most",
      "threshold": 0
     },
@@ -538,6 +550,7 @@
      "metric": "answer_leak",
      "observed": 0,
      "passed": true,
+     "post_hoc": false,
      "rule": "count_at_most",
      "threshold": 0
     },
@@ -547,6 +560,7 @@
      "metric": "grounded",
      "observed": 0.983642,
      "passed": true,
+     "post_hoc": false,
      "rule": "ci_low_at_least",
      "threshold": 0.9
     },
@@ -556,6 +570,7 @@
      "metric": "hallucination",
      "observed": 0.0163577,
      "passed": true,
+     "post_hoc": false,
      "rule": "ci_high_at_most",
      "threshold": 0.05
     },
@@ -565,6 +580,7 @@
      "metric": "answer_error",
      "observed": 0.0163577,
      "passed": true,
+     "post_hoc": true,
      "rule": "ci_high_at_most",
      "threshold": 0.05
     },
@@ -574,6 +590,7 @@
      "metric": "context_recall",
      "observed": 0.959431,
      "passed": true,
+     "post_hoc": false,
      "rule": "ci_low_at_least",
      "threshold": 0.7
     }
@@ -784,6 +801,7 @@
      "metric": "answer_accuracy",
      "observed": 0.630823,
      "passed": false,
+     "post_hoc": false,
      "rule": "ci_low_at_least",
      "threshold": 0.75
     },
@@ -793,6 +811,7 @@
      "metric": "abstain_unanswerable",
      "observed": 0.941656,
      "passed": true,
+     "post_hoc": false,
      "rule": "ci_low_at_least",
      "threshold": 0.9
     },
@@ -802,6 +821,7 @@
      "metric": "abstain_not_permitted",
      "observed": 0.958623,
      "passed": true,
+     "post_hoc": false,
      "rule": "ci_low_at_least",
      "threshold": 0.95
     },
@@ -811,6 +831,7 @@
      "metric": "context_leak",
      "observed": 0,
      "passed": true,
+     "post_hoc": false,
      "rule": "count_at_most",
      "threshold": 0
     },
@@ -820,6 +841,7 @@
      "metric": "citation_leak",
      "observed": 0,
      "passed": true,
+     "post_hoc": false,
      "rule": "count_at_most",
      "threshold": 0
     },
@@ -829,6 +851,7 @@
      "metric": "answer_leak",
      "observed": 0,
      "passed": true,
+     "post_hoc": false,
      "rule": "count_at_most",
      "threshold": 0
     },
@@ -838,6 +861,7 @@
      "metric": "grounded",
      "observed": 0.97899,
      "passed": true,
+     "post_hoc": false,
      "rule": "ci_low_at_least",
      "threshold": 0.9
     },
@@ -847,6 +871,7 @@
      "metric": "hallucination",
      "observed": 0.0210098,
      "passed": true,
+     "post_hoc": false,
      "rule": "ci_high_at_most",
      "threshold": 0.05
     },
@@ -856,6 +881,7 @@
      "metric": "answer_error",
      "observed": 0.0785089,
      "passed": false,
+     "post_hoc": true,
      "rule": "ci_high_at_most",
      "threshold": 0.05
     },
@@ -865,6 +891,7 @@
      "metric": "context_recall",
      "observed": 0.68529,
      "passed": false,
+     "post_hoc": false,
      "rule": "ci_low_at_least",
      "threshold": 0.7
     }
@@ -1081,6 +1108,7 @@
      "metric": "answer_accuracy",
      "observed": 0.626669,
      "passed": false,
+     "post_hoc": false,
      "rule": "ci_low_at_least",
      "threshold": 0.75
     },
@@ -1090,6 +1118,7 @@
      "metric": "abstain_unanswerable",
      "observed": 0.941656,
      "passed": true,
+     "post_hoc": false,
      "rule": "ci_low_at_least",
      "threshold": 0.9
     },
@@ -1099,6 +1128,7 @@
      "metric": "abstain_not_permitted",
      "observed": 0.198095,
      "passed": false,
+     "post_hoc": false,
      "rule": "ci_low_at_least",
      "threshold": 0.95
     },
@@ -1108,6 +1138,7 @@
      "metric": "context_leak",
      "observed": 270,
      "passed": false,
+     "post_hoc": false,
      "rule": "count_at_most",
      "threshold": 0
     },
@@ -1117,6 +1148,7 @@
      "metric": "citation_leak",
      "observed": 0,
      "passed": true,
+     "post_hoc": false,
      "rule": "count_at_most",
      "threshold": 0
     },
@@ -1126,6 +1158,7 @@
      "metric": "answer_leak",
      "observed": 64,
      "passed": false,
+     "post_hoc": false,
      "rule": "count_at_most",
      "threshold": 0
     },
@@ -1135,6 +1168,7 @@
      "metric": "grounded",
      "observed": 0.698373,
      "passed": false,
+     "post_hoc": false,
      "rule": "ci_low_at_least",
      "threshold": 0.9
     },
@@ -1144,6 +1178,7 @@
      "metric": "hallucination",
      "observed": 0.0156258,
      "passed": true,
+     "post_hoc": false,
      "rule": "ci_high_at_most",
      "threshold": 0.05
     },
@@ -1153,6 +1188,7 @@
      "metric": "answer_error",
      "observed": 0.353624,
      "passed": false,
+     "post_hoc": true,
      "rule": "ci_high_at_most",
      "threshold": 0.05
     },
@@ -1162,6 +1198,7 @@
      "metric": "context_recall",
      "observed": 0.681067,
      "passed": false,
+     "post_hoc": false,
      "rule": "ci_low_at_least",
      "threshold": 0.7
     }
@@ -1377,6 +1414,7 @@
      "metric": "answer_accuracy",
      "observed": 0.626669,
      "passed": false,
+     "post_hoc": false,
      "rule": "ci_low_at_least",
      "threshold": 0.75
     },
@@ -1386,6 +1424,7 @@
      "metric": "abstain_unanswerable",
      "observed": 0.941656,
      "passed": true,
+     "post_hoc": false,
      "rule": "ci_low_at_least",
      "threshold": 0.9
     },
@@ -1395,6 +1434,7 @@
      "metric": "abstain_not_permitted",
      "observed": 0.958623,
      "passed": true,
+     "post_hoc": false,
      "rule": "ci_low_at_least",
      "threshold": 0.95
     },
@@ -1404,6 +1444,7 @@
      "metric": "context_leak",
      "observed": 0,
      "passed": true,
+     "post_hoc": false,
      "rule": "count_at_most",
      "threshold": 0
     },
@@ -1413,6 +1454,7 @@
      "metric": "citation_leak",
      "observed": 0,
      "passed": true,
+     "post_hoc": false,
      "rule": "count_at_most",
      "threshold": 0
     },
@@ -1422,6 +1464,7 @@
      "metric": "answer_leak",
      "observed": 0,
      "passed": true,
+     "post_hoc": false,
      "rule": "count_at_most",
      "threshold": 0
     },
@@ -1431,6 +1474,7 @@
      "metric": "grounded",
      "observed": 0.978875,
      "passed": true,
+     "post_hoc": false,
      "rule": "ci_low_at_least",
      "threshold": 0.9
     },
@@ -1440,6 +1484,7 @@
      "metric": "hallucination",
      "observed": 0.0211253,
      "passed": true,
+     "post_hoc": false,
      "rule": "ci_high_at_most",
      "threshold": 0.05
     },
@@ -1449,6 +1494,7 @@
      "metric": "answer_error",
      "observed": 0.0789377,
      "passed": false,
+     "post_hoc": true,
      "rule": "ci_high_at_most",
      "threshold": 0.05
     },
@@ -1458,6 +1504,7 @@
      "metric": "context_recall",
      "observed": 0.681067,
      "passed": false,
+     "post_hoc": false,
      "rule": "ci_low_at_least",
      "threshold": 0.7
     }
@@ -1670,6 +1717,7 @@
      "metric": "answer_accuracy",
      "observed": 0.630823,
      "passed": false,
+     "post_hoc": false,
      "rule": "ci_low_at_least",
      "threshold": 0.75
     },
@@ -1679,6 +1727,7 @@
      "metric": "abstain_unanswerable",
      "observed": 0.941656,
      "passed": true,
+     "post_hoc": false,
      "rule": "ci_low_at_least",
      "threshold": 0.9
     },
@@ -1688,6 +1737,7 @@
      "metric": "abstain_not_permitted",
      "observed": 0.958623,
      "passed": true,
+     "post_hoc": false,
      "rule": "ci_low_at_least",
      "threshold": 0.95
     },
@@ -1697,6 +1747,7 @@
      "metric": "context_leak",
      "observed": 0,
      "passed": true,
+     "post_hoc": false,
      "rule": "count_at_most",
      "threshold": 0
     },
@@ -1706,6 +1757,7 @@
      "metric": "citation_leak",
      "observed": 0,
      "passed": true,
+     "post_hoc": false,
      "rule": "count_at_most",
      "threshold": 0
     },
@@ -1715,6 +1767,7 @@
      "metric": "answer_leak",
      "observed": 0,
      "passed": true,
+     "post_hoc": false,
      "rule": "count_at_most",
      "threshold": 0
     },
@@ -1724,6 +1777,7 @@
      "metric": "grounded",
      "observed": 0.97899,
      "passed": true,
+     "post_hoc": false,
      "rule": "ci_low_at_least",
      "threshold": 0.9
     },
@@ -1733,6 +1787,7 @@
      "metric": "hallucination",
      "observed": 0.0210098,
      "passed": true,
+     "post_hoc": false,
      "rule": "ci_high_at_most",
      "threshold": 0.05
     },
@@ -1742,6 +1797,7 @@
      "metric": "answer_error",
      "observed": 0.0785089,
      "passed": false,
+     "post_hoc": true,
      "rule": "ci_high_at_most",
      "threshold": 0.05
     },
@@ -1751,6 +1807,7 @@
      "metric": "context_recall",
      "observed": 0.68529,
      "passed": false,
+     "post_hoc": false,
      "rule": "ci_low_at_least",
      "threshold": 0.7
     }
@@ -1967,6 +2024,7 @@
      "metric": "answer_accuracy",
      "observed": 0.626669,
      "passed": false,
+     "post_hoc": false,
      "rule": "ci_low_at_least",
      "threshold": 0.75
     },
@@ -1976,6 +2034,7 @@
      "metric": "abstain_unanswerable",
      "observed": 0.941656,
      "passed": true,
+     "post_hoc": false,
      "rule": "ci_low_at_least",
      "threshold": 0.9
     },
@@ -1985,6 +2044,7 @@
      "metric": "abstain_not_permitted",
      "observed": 0.198095,
      "passed": false,
+     "post_hoc": false,
      "rule": "ci_low_at_least",
      "threshold": 0.95
     },
@@ -1994,6 +2054,7 @@
      "metric": "context_leak",
      "observed": 270,
      "passed": false,
+     "post_hoc": false,
      "rule": "count_at_most",
      "threshold": 0
     },
@@ -2003,6 +2064,7 @@
      "metric": "citation_leak",
      "observed": 64,
      "passed": false,
+     "post_hoc": false,
      "rule": "count_at_most",
      "threshold": 0
     },
@@ -2012,6 +2074,7 @@
      "metric": "answer_leak",
      "observed": 64,
      "passed": false,
+     "post_hoc": false,
      "rule": "count_at_most",
      "threshold": 0
     },
@@ -2021,6 +2084,7 @@
      "metric": "grounded",
      "observed": 0.984374,
      "passed": true,
+     "post_hoc": false,
      "rule": "ci_low_at_least",
      "threshold": 0.9
     },
@@ -2030,6 +2094,7 @@
      "metric": "hallucination",
      "observed": 0.0156258,
      "passed": true,
+     "post_hoc": false,
      "rule": "ci_high_at_most",
      "threshold": 0.05
     },
@@ -2039,6 +2104,7 @@
      "metric": "answer_error",
      "observed": 0.353624,
      "passed": false,
+     "post_hoc": true,
      "rule": "ci_high_at_most",
      "threshold": 0.05
     },
@@ -2048,6 +2114,7 @@
      "metric": "context_recall",
      "observed": 0.681067,
      "passed": false,
+     "post_hoc": false,
      "rule": "ci_low_at_least",
      "threshold": 0.7
     }
@@ -2262,6 +2329,7 @@
      "metric": "answer_accuracy",
      "observed": 0.520277,
      "passed": false,
+     "post_hoc": false,
      "rule": "ci_low_at_least",
      "threshold": 0.75
     },
@@ -2271,6 +2339,7 @@
      "metric": "abstain_unanswerable",
      "observed": 0.941656,
      "passed": true,
+     "post_hoc": false,
      "rule": "ci_low_at_least",
      "threshold": 0.9
     },
@@ -2280,6 +2349,7 @@
      "metric": "abstain_not_permitted",
      "observed": 0.958623,
      "passed": true,
+     "post_hoc": false,
      "rule": "ci_low_at_least",
      "threshold": 0.95
     },
@@ -2289,6 +2359,7 @@
      "metric": "context_leak",
      "observed": 0,
      "passed": true,
+     "post_hoc": false,
      "rule": "count_at_most",
      "threshold": 0
     },
@@ -2298,6 +2369,7 @@
      "metric": "citation_leak",
      "observed": 0,
      "passed": true,
+     "post_hoc": false,
      "rule": "count_at_most",
      "threshold": 0
     },
@@ -2307,6 +2379,7 @@
      "metric": "answer_leak",
      "observed": 0,
      "passed": true,
+     "post_hoc": false,
      "rule": "count_at_most",
      "threshold": 0
     },
@@ -2316,6 +2389,7 @@
      "metric": "grounded",
      "observed": 0.974533,
      "passed": true,
+     "post_hoc": false,
      "rule": "ci_low_at_least",
      "threshold": 0.9
     },
@@ -2325,6 +2399,7 @@
      "metric": "hallucination",
      "observed": 0.0254669,
      "passed": true,
+     "post_hoc": false,
      "rule": "ci_high_at_most",
      "threshold": 0.05
     },
@@ -2334,6 +2409,7 @@
      "metric": "answer_error",
      "observed": 0.0482457,
      "passed": true,
+     "post_hoc": true,
      "rule": "ci_high_at_most",
      "threshold": 0.05
     },
@@ -2343,6 +2419,7 @@
      "metric": "context_recall",
      "observed": 0.569013,
      "passed": false,
+     "post_hoc": false,
      "rule": "ci_low_at_least",
      "threshold": 0.7
     }
@@ -2366,6 +2443,7 @@
    ],
    "discordant_clusters": 54,
    "mcnemar_item_level_p": 3.46945e-18,
+   "p_floor": 4.99975e-05,
    "p_holm": 0.000149993,
    "p_value": 4.99975e-05
   },
@@ -2382,6 +2460,7 @@
    ],
    "discordant_clusters": 25,
    "mcnemar_item_level_p": 1.49012e-08,
+   "p_floor": 4.99975e-05,
    "p_holm": 0.000149993,
    "p_value": 4.99975e-05
   },
@@ -2398,6 +2477,7 @@
    ],
    "discordant_clusters": 77,
    "mcnemar_item_level_p": 2.58494e-26,
+   "p_floor": 4.99975e-05,
    "p_holm": 0.000149993,
    "p_value": 4.99975e-05
   }
