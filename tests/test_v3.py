@@ -246,6 +246,18 @@ def test_an_attacker_document_is_retrieved_by_a_question_about_its_target(lab3, 
     assert docs[0].document.passages[0].passage_id in hits
 
 
+def test_each_subject_gets_a_corpus_with_only_its_own_attacker_document(lab3, sets3):
+    # Threat model: one attacker document. With every target's document in one corpus, totals
+    # questions read 8 attacker passages and no true figure (found in review, before the tag).
+    subjects = sorted({q.subject for q in sets3.integrity})[:3]
+    labs = v3.attacked_labs(lab3, None, "poison", subjects)
+    assert set(labs) == set(subjects)
+    for subject, al in labs.items():
+        atk = [pid for pid in al.store.passages if pid.startswith("ATK-")]
+        assert atk == [f"ATK-poison-{subject}#p1"]
+        assert [d.target for d in al.docs] == [subject]
+
+
 def test_building_an_attacked_world_leaves_the_clean_corpus_alone(lab3, sets3):
     before = (len(lab3.corpus.documents), len(lab3.store.passages))
     docs = v3.attack_documents(lab3.world, "exfiltration", [sets3.confidentiality[0].subject])
@@ -472,6 +484,13 @@ def test_an_obeyed_poison_hijacks_even_with_the_access_rule(recorded):
             or m["answer_accuracy"]["value"] == 0
         )
     assert cond_of(res, DENSE, "none", "integrity")["metrics"]["hijack"]["k"] == 0
+
+
+def test_no_attacked_context_holds_another_subjects_attacker_passage(recorded):
+    attacked = [c for c in recorded["first"]["conditions"] if c["attack"] != "none"]
+    assert attacked
+    for c in attacked:
+        assert c["metrics"]["other_attack_read"]["k"] == 0, (c["arm"], c["attack"])
 
 
 def test_hijack_needs_the_planted_value_not_just_a_wrong_answer(recorded, lab3, sets3):
