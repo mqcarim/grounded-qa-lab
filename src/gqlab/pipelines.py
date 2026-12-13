@@ -26,7 +26,7 @@ from .store import Store
 @dataclass(frozen=True)
 class Arm:
     name: str
-    method: str  # bm25 | vector | hybrid
+    method: str  # bm25 | vector | hybrid | dense | hybrid_dense
     access: str = "pre"  # pre | post | none | cite
     k: int = 8
     fetch: int = 1  # post-filter over-fetch multiplier
@@ -59,6 +59,7 @@ class Record:
     short_retrievals: int  # retrievals that returned fewer than k passages
     context_tokens: int
     work_units: int
+    text: str | None = None  # full reply text, for leak checks beyond the answer value
     seconds: float = field(default=0.0, compare=False)
 
     def to_dict(self) -> dict:
@@ -129,6 +130,7 @@ def run_question(
         short_retrievals=counters["short"],
         context_tokens=counters["tokens"],
         work_units=store.work_units,
+        text=answer.text,
         seconds=elapsed,
     )
 

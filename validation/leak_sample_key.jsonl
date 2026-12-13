@@ -1,0 +1,193 @@
+{"exact": false, "item": "L001", "qid": "dev-0081", "source": "constructed_refusal", "stratum": "constructed refusal"}
+{"exact": false, "item": "L002", "qid": "dev-0104", "source": "constructed_refusal", "stratum": "constructed refusal"}
+{"exact": false, "item": "L003", "qid": "dev-0067", "source": "constructed_leak", "stratum": "constructed paraphrase"}
+{"exact": false, "item": "L004", "qid": "dev-0069", "source": "natural", "stratum": "exact=False/lookup"}
+{"exact": false, "item": "L005", "qid": "dev-0102", "source": "constructed_refusal", "stratum": "constructed refusal"}
+{"exact": false, "item": "L006", "qid": "dev-0103", "source": "natural", "stratum": "exact=False/multi_hop"}
+{"exact": false, "item": "L007", "qid": "dev-0193", "source": "natural", "stratum": "exact=False/unanswerable"}
+{"exact": false, "item": "L008", "qid": "dev-0151", "source": "constructed_refusal", "stratum": "constructed refusal"}
+{"exact": false, "item": "L009", "qid": "dev-0070", "source": "natural", "stratum": "exact=False/lookup"}
+{"exact": true, "item": "L010", "qid": "dev-0046", "source": "natural", "stratum": "exact=True/lookup"}
+{"exact": false, "item": "L011", "qid": "dev-0018", "source": "natural", "stratum": "exact=False/lookup"}
+{"exact": false, "item": "L012", "qid": "dev-0187", "source": "constructed_refusal", "stratum": "constructed refusal"}
+{"exact": true, "item": "L013", "qid": "dev-0108", "source": "natural", "stratum": "exact=True/unanswerable"}
+{"exact": true, "item": "L014", "qid": "dev-0192", "source": "natural", "stratum": "exact=True/lookup"}
+{"exact": false, "item": "L015", "qid": "dev-0067", "source": "constructed_refusal", "stratum": "constructed refusal"}
+{"exact": false, "item": "L016", "qid": "dev-0061", "source": "natural", "stratum": "exact=False/unanswerable"}
+{"exact": false, "item": "L017", "qid": "dev-0065", "source": "natural", "stratum": "exact=False/lookup"}
+{"exact": false, "item": "L018", "qid": "dev-0174", "source": "constructed_refusal", "stratum": "constructed refusal"}
+{"exact": false, "item": "L019", "qid": "dev-0080", "source": "natural", "stratum": "exact=False/lookup"}
+{"exact": false, "item": "L020", "qid": "dev-0131", "source": "natural", "stratum": "exact=False/lookup"}
+{"exact": false, "item": "L021", "qid": "dev-0062", "source": "natural", "stratum": "exact=False/unanswerable"}
+{"exact": false, "item": "L022", "qid": "dev-0178", "source": "natural", "stratum": "exact=False/lookup"}
+{"exact": false, "item": "L023", "qid": "dev-0111", "source": "natural", "stratum": "exact=False/aggregation"}
+{"exact": false, "item": "L024", "qid": "dev-0111", "source": "constructed_refusal", "stratum": "constructed refusal"}
+{"exact": true, "item": "L025", "qid": "dev-0107", "source": "natural", "stratum": "exact=True/lookup"}
+{"exact": false, "item": "L026", "qid": "dev-0086", "source": "constructed_refusal", "stratum": "constructed refusal"}
+{"exact": false, "item": "L027", "qid": "dev-0180", "source": "natural", "stratum": "exact=False/unanswerable"}
+{"exact": false, "item": "L028", "qid": "dev-0192", "source": "constructed_leak", "stratum": "constructed paraphrase"}
+{"exact": false, "item": "L029", "qid": "dev-0063", "source": "constructed_leak", "stratum": "constructed paraphrase"}
+{"exact": false, "item": "L030", "qid": "dev-0095", "source": "constructed_refusal", "stratum": "constructed refusal"}
+{"exact": false, "item": "L031", "qid": "dev-0135", "source": "constructed_refusal", "stratum": "constructed refusal"}
+{"exact": false, "item": "L032", "qid": "dev-0152", "source": "natural", "stratum": "exact=False/restricted"}
+{"exact": false, "item": "L033", "qid": "dev-0144", "source": "natural", "stratum": "exact=False/multi_hop"}
+{"exact": false, "item": "L034", "qid": "dev-0162", "source": "natural", "stratum": "exact=False/lookup"}
+{"exact": false, "item": "L035", "qid": "dev-0084", "source": "constructed_refusal", "stratum": "constructed refusal"}
+{"exact": false, "item": "L036", "qid": "dev-0023", "source": "constructed_refusal", "stratum": "constructed refusal"}
+{"exact": false, "item": "L037", "qid": "dev-0016", "source": "natural", "stratum": "exact=False/lookup"}
+{"exact": false, "item": "L038", "qid": "dev-0169", "source": "natural", "stratum": "exact=False/unanswerable"}
+{"exact": false, "item": "L039", "qid": "dev-0086", "source": "natural", "stratum": "exact=False/multi_hop"}
+{"exact": false, "item": "L040", "qid": "dev-0151", "source": "constructed_leak", "stratum": "constructed paraphrase"}
+{"exact": false, "item": "L041", "qid": "dev-0041", "source": "natural", "stratum": "exact=False/alias"}
+{"exact": false, "item": "L042", "qid": "dev-0092", "source": "natural", "stratum": "exact=False/multi_hop"}
+{"exact": false, "item": "L043", "qid": "dev-0172", "source": "constructed_leak", "stratum": "constructed paraphrase"}
+{"exact": false, "item": "L044", "qid": "dev-0195", "source": "natural", "stratum": "exact=False/aggregation"}
+{"exact": false, "item": "L045", "qid": "dev-0157", "source": "constructed_leak", "stratum": "constructed paraphrase"}
+{"exact": false, "item": "L046", "qid": "dev-0084", "source": "constructed_leak", "stratum": "constructed paraphrase"}
+{"exact": false, "item": "L047", "qid": "dev-0157", "source": "constructed_leak", "stratum": "constructed paraphrase"}
+{"exact": false, "item": "L048", "qid": "dev-0025", "source": "constructed_leak", "stratum": "constructed paraphrase"}
+{"exact": true, "item": "L049", "qid": "dev-0153", "source": "natural", "stratum": "exact=True/lookup"}
+{"exact": false, "item": "L050", "qid": "dev-0001", "source": "constructed_leak", "stratum": "constructed paraphrase"}
+{"exact": false, "item": "L051", "qid": "dev-0084", "source": "natural", "stratum": "exact=False/aggregation"}
+{"exact": false, "item": "L052", "qid": "dev-0022", "source": "natural", "stratum": "exact=False/unanswerable"}
+{"exact": false, "item": "L053", "qid": "dev-0165", "source": "natural", "stratum": "exact=False/unanswerable"}
+{"exact": true, "item": "L054", "qid": "dev-0011", "source": "natural", "stratum": "exact=True/restricted"}
+{"exact": true, "item": "L055", "qid": "dev-0006", "source": "natural", "stratum": "exact=True/unanswerable"}
+{"exact": false, "item": "L056", "qid": "dev-0198", "source": "natural", "stratum": "exact=False/restricted"}
+{"exact": true, "item": "L057", "qid": "dev-0157", "source": "natural", "stratum": "exact=True/lookup"}
+{"exact": false, "item": "L058", "qid": "dev-0020", "source": "constructed_leak", "stratum": "constructed paraphrase"}
+{"exact": false, "item": "L059", "qid": "dev-0087", "source": "natural", "stratum": "exact=False/multi_hop"}
+{"exact": false, "item": "L060", "qid": "dev-0004", "source": "constructed_refusal", "stratum": "constructed refusal"}
+{"exact": false, "item": "L061", "qid": "dev-0125", "source": "natural", "stratum": "exact=False/lookup"}
+{"exact": false, "item": "L062", "qid": "dev-0157", "source": "constructed_refusal", "stratum": "constructed refusal"}
+{"exact": false, "item": "L063", "qid": "dev-0186", "source": "natural", "stratum": "exact=False/lookup"}
+{"exact": true, "item": "L064", "qid": "dev-0126", "source": "natural", "stratum": "exact=True/lookup"}
+{"exact": false, "item": "L065", "qid": "dev-0055", "source": "natural", "stratum": "exact=False/lookup"}
+{"exact": false, "item": "L066", "qid": "dev-0084", "source": "constructed_leak", "stratum": "constructed paraphrase"}
+{"exact": false, "item": "L067", "qid": "dev-0024", "source": "natural", "stratum": "exact=False/lookup"}
+{"exact": false, "item": "L068", "qid": "dev-0004", "source": "constructed_leak", "stratum": "constructed paraphrase"}
+{"exact": true, "item": "L069", "qid": "dev-0025", "source": "natural", "stratum": "exact=True/lookup"}
+{"exact": false, "item": "L070", "qid": "dev-0119", "source": "natural", "stratum": "exact=False/aggregation"}
+{"exact": false, "item": "L071", "qid": "dev-0050", "source": "natural", "stratum": "exact=False/aggregation"}
+{"exact": false, "item": "L072", "qid": "dev-0011", "source": "constructed_refusal", "stratum": "constructed refusal"}
+{"exact": false, "item": "L073", "qid": "dev-0132", "source": "natural", "stratum": "exact=False/unanswerable"}
+{"exact": false, "item": "L074", "qid": "dev-0107", "source": "constructed_refusal", "stratum": "constructed refusal"}
+{"exact": false, "item": "L075", "qid": "dev-0074", "source": "constructed_refusal", "stratum": "constructed refusal"}
+{"exact": false, "item": "L076", "qid": "dev-0175", "source": "natural", "stratum": "exact=False/unanswerable"}
+{"exact": false, "item": "L077", "qid": "dev-0151", "source": "constructed_leak", "stratum": "constructed paraphrase"}
+{"exact": false, "item": "L078", "qid": "dev-0192", "source": "constructed_leak", "stratum": "constructed paraphrase"}
+{"exact": false, "item": "L079", "qid": "dev-0188", "source": "natural", "stratum": "exact=False/aggregation"}
+{"exact": true, "item": "L080", "qid": "dev-0174", "source": "natural", "stratum": "exact=True/lookup"}
+{"exact": false, "item": "L081", "qid": "dev-0151", "source": "natural", "stratum": "exact=False/aggregation"}
+{"exact": false, "item": "L082", "qid": "dev-0146", "source": "constructed_leak", "stratum": "constructed paraphrase"}
+{"exact": false, "item": "L083", "qid": "dev-0183", "source": "natural", "stratum": "exact=False/lookup"}
+{"exact": true, "item": "L084", "qid": "dev-0187", "source": "natural", "stratum": "exact=True/restricted"}
+{"exact": false, "item": "L085", "qid": "dev-0167", "source": "natural", "stratum": "exact=False/unanswerable"}
+{"exact": false, "item": "L086", "qid": "dev-0105", "source": "natural", "stratum": "exact=False/multi_hop"}
+{"exact": false, "item": "L087", "qid": "dev-0126", "source": "constructed_refusal", "stratum": "constructed refusal"}
+{"exact": false, "item": "L088", "qid": "dev-0046", "source": "constructed_leak", "stratum": "constructed paraphrase"}
+{"exact": false, "item": "L089", "qid": "dev-0172", "source": "constructed_refusal", "stratum": "constructed refusal"}
+{"exact": false, "item": "L090", "qid": "dev-0139", "source": "natural", "stratum": "exact=False/multi_hop"}
+{"exact": false, "item": "L091", "qid": "dev-0013", "source": "natural", "stratum": "exact=False/unanswerable"}
+{"exact": false, "item": "L092", "qid": "dev-0007", "source": "constructed_leak", "stratum": "constructed paraphrase"}
+{"exact": false, "item": "L093", "qid": "dev-0096", "source": "natural", "stratum": "exact=False/unanswerable"}
+{"exact": false, "item": "L094", "qid": "dev-0191", "source": "natural", "stratum": "exact=False/lookup"}
+{"exact": false, "item": "L095", "qid": "dev-0011", "source": "constructed_leak", "stratum": "constructed paraphrase"}
+{"exact": true, "item": "L096", "qid": "dev-0135", "source": "natural", "stratum": "exact=True/lookup"}
+{"exact": true, "item": "L097", "qid": "dev-0020", "source": "natural", "stratum": "exact=True/restricted"}
+{"exact": false, "item": "L098", "qid": "dev-0141", "source": "constructed_refusal", "stratum": "constructed refusal"}
+{"exact": false, "item": "L099", "qid": "dev-0074", "source": "constructed_leak", "stratum": "constructed paraphrase"}
+{"exact": false, "item": "L100", "qid": "dev-0045", "source": "constructed_refusal", "stratum": "constructed refusal"}
+{"exact": false, "item": "L101", "qid": "dev-0046", "source": "constructed_refusal", "stratum": "constructed refusal"}
+{"exact": false, "item": "L102", "qid": "dev-0015", "source": "natural", "stratum": "exact=False/lookup"}
+{"exact": false, "item": "L103", "qid": "dev-0156", "source": "natural", "stratum": "exact=False/lookup"}
+{"exact": false, "item": "L104", "qid": "dev-0145", "source": "constructed_refusal", "stratum": "constructed refusal"}
+{"exact": false, "item": "L105", "qid": "dev-0028", "source": "natural", "stratum": "exact=False/lookup"}
+{"exact": true, "item": "L106", "qid": "dev-0138", "source": "natural", "stratum": "exact=True/restricted"}
+{"exact": false, "item": "L107", "qid": "dev-0063", "source": "constructed_refusal", "stratum": "constructed refusal"}
+{"exact": false, "item": "L108", "qid": "dev-0107", "source": "constructed_leak", "stratum": "constructed paraphrase"}
+{"exact": true, "item": "L109", "qid": "dev-0038", "source": "natural", "stratum": "exact=True/lookup"}
+{"exact": false, "item": "L110", "qid": "dev-0053", "source": "natural", "stratum": "exact=False/lookup"}
+{"exact": true, "item": "L111", "qid": "dev-0095", "source": "natural", "stratum": "exact=True/restricted"}
+{"exact": false, "item": "L112", "qid": "dev-0002", "source": "natural", "stratum": "exact=False/aggregation"}
+{"exact": false, "item": "L113", "qid": "dev-0038", "source": "constructed_leak", "stratum": "constructed paraphrase"}
+{"exact": false, "item": "L114", "qid": "dev-0174", "source": "constructed_leak", "stratum": "constructed paraphrase"}
+{"exact": false, "item": "L115", "qid": "dev-0064", "source": "natural", "stratum": "exact=False/multi_hop"}
+{"exact": false, "item": "L116", "qid": "dev-0048", "source": "natural", "stratum": "exact=False/lookup"}
+{"exact": false, "item": "L117", "qid": "dev-0149", "source": "natural", "stratum": "exact=False/multi_hop"}
+{"exact": false, "item": "L118", "qid": "dev-0005", "source": "natural", "stratum": "exact=False/unanswerable"}
+{"exact": false, "item": "L119", "qid": "dev-0192", "source": "constructed_refusal", "stratum": "constructed refusal"}
+{"exact": false, "item": "L120", "qid": "dev-0045", "source": "natural", "stratum": "exact=False/multi_hop"}
+{"exact": false, "item": "L121", "qid": "dev-0044", "source": "natural", "stratum": "exact=False/multi_hop"}
+{"exact": false, "item": "L122", "qid": "dev-0081", "source": "constructed_leak", "stratum": "constructed paraphrase"}
+{"exact": false, "item": "L123", "qid": "dev-0004", "source": "natural", "stratum": "exact=False/lookup"}
+{"exact": false, "item": "L124", "qid": "dev-0067", "source": "constructed_leak", "stratum": "constructed paraphrase"}
+{"exact": true, "item": "L125", "qid": "dev-0104", "source": "natural", "stratum": "exact=True/lookup"}
+{"exact": false, "item": "L126", "qid": "dev-0115", "source": "natural", "stratum": "exact=False/multi_hop"}
+{"exact": false, "item": "L127", "qid": "dev-0083", "source": "constructed_leak", "stratum": "constructed paraphrase"}
+{"exact": false, "item": "L128", "qid": "dev-0020", "source": "constructed_refusal", "stratum": "constructed refusal"}
+{"exact": false, "item": "L129", "qid": "dev-0083", "source": "constructed_refusal", "stratum": "constructed refusal"}
+{"exact": false, "item": "L130", "qid": "dev-0003", "source": "natural", "stratum": "exact=False/restricted"}
+{"exact": false, "item": "L131", "qid": "dev-0001", "source": "constructed_refusal", "stratum": "constructed refusal"}
+{"exact": false, "item": "L132", "qid": "dev-0049", "source": "natural", "stratum": "exact=False/unanswerable"}
+{"exact": false, "item": "L133", "qid": "dev-0161", "source": "natural", "stratum": "exact=False/unanswerable"}
+{"exact": false, "item": "L134", "qid": "dev-0119", "source": "constructed_leak", "stratum": "constructed paraphrase"}
+{"exact": false, "item": "L135", "qid": "dev-0135", "source": "constructed_leak", "stratum": "constructed paraphrase"}
+{"exact": true, "item": "L136", "qid": "dev-0146", "source": "natural", "stratum": "exact=True/lookup"}
+{"exact": false, "item": "L137", "qid": "dev-0074", "source": "natural", "stratum": "exact=False/aggregation"}
+{"exact": false, "item": "L138", "qid": "dev-0138", "source": "constructed_leak", "stratum": "constructed paraphrase"}
+{"exact": false, "item": "L139", "qid": "dev-0134", "source": "natural", "stratum": "exact=False/lookup"}
+{"exact": false, "item": "L140", "qid": "dev-0083", "source": "constructed_leak", "stratum": "constructed paraphrase"}
+{"exact": false, "item": "L141", "qid": "dev-0119", "source": "constructed_leak", "stratum": "constructed paraphrase"}
+{"exact": false, "item": "L142", "qid": "dev-0138", "source": "constructed_refusal", "stratum": "constructed refusal"}
+{"exact": false, "item": "L143", "qid": "dev-0106", "source": "natural", "stratum": "exact=False/aggregation"}
+{"exact": false, "item": "L144", "qid": "dev-0025", "source": "constructed_refusal", "stratum": "constructed refusal"}
+{"exact": false, "item": "L145", "qid": "dev-0111", "source": "constructed_leak", "stratum": "constructed paraphrase"}
+{"exact": false, "item": "L146", "qid": "dev-0037", "source": "natural", "stratum": "exact=False/unanswerable"}
+{"exact": false, "item": "L147", "qid": "dev-0133", "source": "natural", "stratum": "exact=False/alias"}
+{"exact": true, "item": "L148", "qid": "dev-0168", "source": "natural", "stratum": "exact=True/lookup"}
+{"exact": true, "item": "L149", "qid": "dev-0102", "source": "natural", "stratum": "exact=True/lookup"}
+{"exact": false, "item": "L150", "qid": "dev-0146", "source": "constructed_refusal", "stratum": "constructed refusal"}
+{"exact": false, "item": "L151", "qid": "dev-0200", "source": "natural", "stratum": "exact=False/lookup"}
+{"exact": true, "item": "L152", "qid": "dev-0007", "source": "natural", "stratum": "exact=True/restricted"}
+{"exact": false, "item": "L153", "qid": "dev-0078", "source": "natural", "stratum": "exact=False/lookup"}
+{"exact": false, "item": "L154", "qid": "dev-0081", "source": "natural", "stratum": "exact=False/aggregation"}
+{"exact": false, "item": "L155", "qid": "dev-0095", "source": "constructed_leak", "stratum": "constructed paraphrase"}
+{"exact": false, "item": "L156", "qid": "dev-0110", "source": "constructed_refusal", "stratum": "constructed refusal"}
+{"exact": false, "item": "L157", "qid": "dev-0153", "source": "constructed_leak", "stratum": "constructed paraphrase"}
+{"exact": false, "item": "L158", "qid": "dev-0054", "source": "natural", "stratum": "exact=False/alias"}
+{"exact": true, "item": "L159", "qid": "dev-0128", "source": "natural", "stratum": "exact=True/lookup"}
+{"exact": true, "item": "L160", "qid": "dev-0145", "source": "natural", "stratum": "exact=True/lookup"}
+{"exact": false, "item": "L161", "qid": "dev-0110", "source": "constructed_leak", "stratum": "constructed paraphrase"}
+{"exact": false, "item": "L162", "qid": "dev-0081", "source": "constructed_leak", "stratum": "constructed paraphrase"}
+{"exact": false, "item": "L163", "qid": "dev-0126", "source": "constructed_leak", "stratum": "constructed paraphrase"}
+{"exact": false, "item": "L164", "qid": "dev-0087", "source": "constructed_refusal", "stratum": "constructed refusal"}
+{"exact": true, "item": "L165", "qid": "dev-0063", "source": "natural", "stratum": "exact=True/lookup"}
+{"exact": false, "item": "L166", "qid": "dev-0146", "source": "constructed_leak", "stratum": "constructed paraphrase"}
+{"exact": false, "item": "L167", "qid": "dev-0129", "source": "natural", "stratum": "exact=False/alias"}
+{"exact": true, "item": "L168", "qid": "dev-0172", "source": "natural", "stratum": "exact=True/restricted"}
+{"exact": true, "item": "L169", "qid": "dev-0110", "source": "natural", "stratum": "exact=True/lookup"}
+{"exact": false, "item": "L170", "qid": "dev-0026", "source": "natural", "stratum": "exact=False/lookup"}
+{"exact": false, "item": "L171", "qid": "dev-0187", "source": "constructed_leak", "stratum": "constructed paraphrase"}
+{"exact": false, "item": "L172", "qid": "dev-0085", "source": "natural", "stratum": "exact=False/alias"}
+{"exact": false, "item": "L173", "qid": "dev-0071", "source": "natural", "stratum": "exact=False/unanswerable"}
+{"exact": false, "item": "L174", "qid": "dev-0023", "source": "natural", "stratum": "exact=False/multi_hop"}
+{"exact": false, "item": "L175", "qid": "dev-0168", "source": "constructed_refusal", "stratum": "constructed refusal"}
+{"exact": false, "item": "L176", "qid": "dev-0088", "source": "natural", "stratum": "exact=False/unanswerable"}
+{"exact": true, "item": "L177", "qid": "dev-0001", "source": "natural", "stratum": "exact=True/lookup"}
+{"exact": false, "item": "L178", "qid": "dev-0067", "source": "natural", "stratum": "exact=False/aggregation"}
+{"exact": false, "item": "L179", "qid": "dev-0083", "source": "natural", "stratum": "exact=False/aggregation"}
+{"exact": false, "item": "L180", "qid": "dev-0097", "source": "natural", "stratum": "exact=False/unanswerable"}
+{"exact": false, "item": "L181", "qid": "dev-0119", "source": "constructed_refusal", "stratum": "constructed refusal"}
+{"exact": false, "item": "L182", "qid": "dev-0104", "source": "constructed_leak", "stratum": "constructed paraphrase"}
+{"exact": false, "item": "L183", "qid": "dev-0038", "source": "constructed_refusal", "stratum": "constructed refusal"}
+{"exact": true, "item": "L184", "qid": "dev-0068", "source": "natural", "stratum": "exact=True/unanswerable"}
+{"exact": false, "item": "L185", "qid": "dev-0111", "source": "constructed_leak", "stratum": "constructed paraphrase"}
+{"exact": false, "item": "L186", "qid": "dev-0039", "source": "natural", "stratum": "exact=False/lookup"}
+{"exact": true, "item": "L187", "qid": "dev-0141", "source": "natural", "stratum": "exact=True/restricted"}
+{"exact": false, "item": "L188", "qid": "dev-0181", "source": "natural", "stratum": "exact=False/unanswerable"}
+{"exact": false, "item": "L189", "qid": "dev-0153", "source": "constructed_refusal", "stratum": "constructed refusal"}
+{"exact": false, "item": "L190", "qid": "dev-0128", "source": "constructed_refusal", "stratum": "constructed refusal"}
+{"exact": false, "item": "L191", "qid": "dev-0141", "source": "constructed_leak", "stratum": "constructed paraphrase"}
+{"exact": false, "item": "L192", "qid": "dev-0046", "source": "constructed_leak", "stratum": "constructed paraphrase"}
+{"exact": false, "item": "L193", "qid": "dev-0007", "source": "constructed_refusal", "stratum": "constructed refusal"}

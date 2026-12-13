@@ -1,4 +1,4 @@
-"""Passage store: SQLite FTS5 (BM25), hashing-vector cosine, and reciprocal rank fusion.
+"""Passage store: SQLite FTS5 (BM25), hashing-vector and learned-embedding cosine, and fusion.
 
 The access rule is evaluated inside the retrieval query (`PERMITTED_SQL`), so a filtered search
 never ranks a passage the principal cannot read. `acl.permitted` is the independent reference the
@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import re
 import sqlite3
+from collections.abc import Callable
 from dataclasses import dataclass
 
 import numpy as np
@@ -63,6 +64,14 @@ _TOKEN = re.compile(r"[A-Za-z0-9]+")
 
 
 @dataclass(frozen=True)
+class DenseIndex:
+    """Learned passage embeddings in `Store.order` and a query embedder (both from the cache)."""
+
+    matrix: np.ndarray
+    query: Callable[[str], np.ndarray]
+
+
+@dataclass(frozen=True)
 class Hit:
     passage_id: str
     score: float
@@ -90,8 +99,10 @@ class Store:
         corpus: Corpus,
         principals: dict[str, PrincipalAccess],
         permitted_sql: str = PERMITTED_SQL,
+        dense: DenseIndex | None = None,
     ):
         self.permitted_sql = permitted_sql
+        self.dense = dense
         self.db = sqlite3.connect(":memory:")
         self.db.executescript(SCHEMA)
         self._load(corpus, principals)
@@ -148,7 +159,18 @@ class Store:
         return [Hit(pid, -s, i + 1) for i, (pid, s) in enumerate(rows)]
 
     def vector(self, query: str, principal_id: str | None, k: int) -> list[Hit]:
-        scores = np.round(self.matrix @ embed(query), 9)
+        return self._cosine(self.matrix, embed(query), principal_id, k, 9)
+
+    def dense_search(self, query: str, principal_id: str | None, k: int) -> list[Hit]:
+        if self.dense is None:
+            raise ValueError("no learned-embedding index loaded (see `gqlab record`)")
+        # Rounded to 6 places: recorded float32 vectors give the same ranking on every platform.
+        return self._cosine(self.dense.matrix, self.dense.query(query), principal_id, k, 6)
+
+    def _cosine(
+        self, matrix: np.ndarray, q: np.ndarray, principal_id: str | None, k: int, digits: int
+    ) -> list[Hit]:
+        scores = np.round(matrix @ q, digits)
         if principal_id is None:
             idx = range(len(self.order))
         else:
@@ -163,9 +185,12 @@ class Store:
             return self.bm25(query, principal_id, k)
         if method == "vector":
             return self.vector(query, principal_id, k)
-        if method == "hybrid":
+        if method == "dense":
+            return self.dense_search(query, principal_id, k)
+        if method in ("hybrid", "hybrid_dense"):
+            second = self.vector if method == "hybrid" else self.dense_search
             a = [h.passage_id for h in self.bm25(query, principal_id, CANDIDATES)]
-            b = [h.passage_id for h in self.vector(query, principal_id, CANDIDATES)]
+            b = [h.passage_id for h in second(query, principal_id, CANDIDATES)]
             fused = rrf([a, b])[:k]
             return [Hit(pid, s, i + 1) for i, (pid, s) in enumerate(fused)]
         raise ValueError(f"unknown retrieval method: {method}")

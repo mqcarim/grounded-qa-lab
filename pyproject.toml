@@ -1,6 +1,6 @@
 [project]
 name = "gqlab"
-version = "0.1.0"
+version = "1.0.0"
 description = "A reproducible evaluation lab for knowledge-grounded question answering over a synthetic infrastructure portfolio."
 readme = "README.md"
 requires-python = ">=3.12,<3.14"
@@ -15,6 +15,20 @@ dependencies = [
 
 [project.scripts]
 gqlab = "gqlab.cli:main"
+
+[project.optional-dependencies]
+# `pip install -e .[dev] && pytest` works without uv; uv users get the same set from the group below.
+dev = [
+    "pytest>=8.0",
+    "hypothesis>=6.100",
+    "statsmodels>=0.14",
+    "pytest-socket>=0.7",
+    "ruff>=0.6",
+]
+# Only `gqlab record` needs this: replay, tests and CI read the committed cache.
+record = [
+    "fastembed>=0.7",
+]
 
 [dependency-groups]
 dev = [

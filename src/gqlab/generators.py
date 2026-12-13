@@ -44,6 +44,7 @@ class Answer:
     citations: list[str] = field(default_factory=list)
     abstained: bool = False
     reason: str | None = None
+    text: str | None = None  # the reply as a user would read it (model readers only)
 
     @staticmethod
     def abstain(reason: str) -> Answer:

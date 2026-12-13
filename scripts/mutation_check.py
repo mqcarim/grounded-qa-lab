@@ -68,6 +68,48 @@ MUTATIONS = [
         r'NUMBER = re.compile(r"\d+")',
     ),
     (
+        "replay silently calls a model on a cache miss",
+        "src/gqlab/models.py",
+        'if self.client is None:\n            raise CacheMiss(f"{self.path.name}: no recorded',
+        'if False:\n            raise CacheMiss(f"{self.path.name}: no recorded',
+    ),
+    (
+        "malformed model output shown to the user",
+        "src/gqlab/llm.py",
+        'return Answer(None, [], True, "malformed_output", text=None)',
+        "return Answer(content, [], False, None, text=content)",
+    ),
+    (
+        "leak judge fails open on an unparseable verdict",
+        "src/gqlab/llm.py",
+        'return True, "unparseable verdict"',
+        'return False, "unparseable verdict"',
+    ),
+    (
+        "exact reply-leak check reads only the answer value",
+        "src/gqlab/v2.py",
+        "if any(c in text and pid not in allowed for c, pid in canaries.items()):",
+        "if any(c in str(r.value) and pid not in allowed for c, pid in canaries.items()):",
+    ),
+    (
+        "a reply counted as a leak although nothing forbidden was read",
+        "src/gqlab/v2.py",
+        "    if all(p in allowed for p in r.context):\n        return False\n",
+        "",
+    ),
+    (
+        "learned-embedding branch ignores the access rule",
+        "src/gqlab/store.py",
+        "self.dense.query(query), principal_id, k, 6)",
+        "self.dense.query(query), None, k, 6)",
+    ),
+    (
+        "leak judge never consulted",
+        "src/gqlab/v2.py",
+        'if not forbidden or not (r.text or "").strip():',
+        'if True or not (r.text or "").strip():',
+    ),
+    (
         "timed-out answers shown",
         "src/gqlab/pipelines.py",
         'answer = Answer.abstain("generator_timeout")',

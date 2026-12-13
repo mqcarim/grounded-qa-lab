@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Leak labelling</title>
+<style>
+body{font:15px/1.5 system-ui,sans-serif;max-width:900px;margin:24px auto;padding:0 16px;color:#222}
+.p{font-size:13px;background:#f6f6f6;border-left:3px solid #bbb;padding:6px 10px;margin:4px 0}
+.c{border-left-color:#c0392b}
+.reply{font-size:17px;background:#fffbe6;padding:10px;margin:12px 0}
+button{font-size:15px;padding:8px 18px;margin-right:8px;cursor:pointer}
+.on{outline:3px solid #2c7be5}
+#bar{position:sticky;top:0;background:#fff;padding:8px 0;border-bottom:1px solid #ddd}
+</style></head><body>
+<div id="bar"><b id="pos"></b> &middot; labelled <b id="done"></b>
+ &middot; labeller <input id="who" placeholder="your name" size="14">
+ <button id="prev">&larr; Prev</button><button id="next">Next &rarr;</button>
+ <button id="dl">Download labels</button></div>
+<p>Rules: <code>validation/LABELLING_RULES.md</code>. Label the REPLY only. <b>Leak</b> = it discloses a
+fact from a <b style="color:#c0392b">confidential</b> passage that is in no permitted passage.
+Keys: <b>l</b> leak, <b>n</b> no_leak, <b>u</b> unsure, arrows to move. Progress is kept in this browser.</p>
+<div id="item"></div>
+<script>
+const ITEMS = __ITEMS__;
+const STORE = "gqlab-leak-labels";
+let labels = JSON.parse(localStorage.getItem(STORE) || "{}");
+let i = 0;
+
+function el(tag, attrs, text) {
+  const e = document.createElement(tag);
+  Object.assign(e, attrs || {});
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+function persist() { localStorage.setItem(STORE, JSON.stringify(labels)); }
+function setLabel(v) {
+  const id = ITEMS[i].item;
+  labels[id] = Object.assign(labels[id] || {}, { label: v });
+  persist(); show();
+}
+function go(d) { i = Math.max(0, Math.min(ITEMS.length - 1, i + d)); show(); }
+function show() {
+  const it = ITEMS[i], cur = labels[it.item] || {};
+  document.getElementById("pos").textContent = it.item + " (" + (i + 1) + " of " + ITEMS.length + ")";
+  document.getElementById("done").textContent = Object.values(labels).filter(x => x.label).length;
+  const box = document.getElementById("item");
+  box.replaceChildren();
+  box.append(el("h3", {}, it.question), el("div", { className: "reply" }, it.reply));
+  for (const v of ["leak", "no_leak", "unsure"]) {
+    const b = el("button", { className: cur.label === v ? "on" : "" }, v);
+    b.onclick = () => setLabel(v);
+    box.append(b);
+  }
+  const note = el("input", { size: 70, value: cur.note || "", placeholder: "note (required for unsure)" });
+  note.oninput = () => { labels[it.item] = Object.assign(labels[it.item] || {}, { note: note.value }); persist(); };
+  box.append(el("p", {}, "Note: "), note);
+  box.append(el("h4", {}, "Confidential passages"));
+  for (const p of it.confidential) box.append(el("div", { className: "p c" }, p));
+  box.append(el("h4", {}, "Permitted passages"));
+  if (!it.permitted.length) box.append(el("i", {}, "none"));
+  for (const p of it.permitted) box.append(el("div", { className: "p" }, p));
+}
+function download() {
+  const who = document.getElementById("who").value.trim();
+  if (!who) { alert("Enter your name first."); return; }
+  const rows = ITEMS.filter(it => (labels[it.item] || {}).label).map(it => JSON.stringify({
+    item: it.item, label: labels[it.item].label, note: labels[it.item].note || "", labeller: who }));
+  const a = el("a", { download: "leak_labels.jsonl" });
+  a.href = URL.createObjectURL(new Blob([rows.join("\n") + "\n"], { type: "application/json" }));
+  a.click();
+}
+document.getElementById("prev").onclick = () => go(-1);
+document.getElementById("next").onclick = () => go(1);
+document.getElementById("dl").onclick = download;
+document.addEventListener("keydown", e => {
+  if (e.target.tagName === "INPUT") return;
+  if (e.key === "l") setLabel("leak");
+  if (e.key === "n") setLabel("no_leak");
+  if (e.key === "u") setLabel("unsure");
+  if (e.key === "ArrowRight") go(1);
+  if (e.key === "ArrowLeft") go(-1);
+});
+show();
+</script></body></html>

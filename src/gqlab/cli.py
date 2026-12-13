@@ -52,15 +52,35 @@ def main(argv: list[str] | None = None) -> int:
     b.add_argument("--seed", type=int, default=0)
     b.add_argument("--out", type=Path, default=Path("data"))
 
-    r = sub.add_parser("run", help="run all arms on the sealed test split")
+    r = sub.add_parser("run", help="run all arms (model-backed arms replay from the cache)")
     r.add_argument("--data", type=Path, default=Path("data"))
     r.add_argument("--acceptance", type=Path, default=Path("acceptance.yaml"))
+    r.add_argument("--acceptance-v2", type=Path, default=Path("acceptance-v2.yaml"))
+    r.add_argument("--cache", type=Path, default=Path("cache"))
+    r.add_argument("--split", choices=["test", "dev"], default="test")
     r.add_argument("--out", type=Path, default=Path("results"))
+
+    rec = sub.add_parser("record", help="call the models and add their responses to the cache")
+    rec.add_argument("--split", choices=["test", "dev"], required=True)
+    rec.add_argument("--data", type=Path, default=Path("data"))
+    rec.add_argument("--acceptance", type=Path, default=Path("acceptance.yaml"))
+    rec.add_argument("--acceptance-v2", type=Path, default=Path("acceptance-v2.yaml"))
+    rec.add_argument("--cache", type=Path, default=Path("cache"))
+    rec.add_argument("--base-url", default=None, help="OpenAI-compatible endpoint")
+    rec.add_argument("--api-key-env", default=None, help="environment variable holding a key")
+    rec.add_argument("--out", type=Path, default=Path("record-out"))
 
     rep = sub.add_parser("report", help="render RESULTS.md and the README block")
     rep.add_argument("--results", type=Path, default=Path("results/results.json"))
     rep.add_argument("--readme", type=Path, default=Path("README.md"))
     rep.add_argument("--check", action="store_true", help="fail if anything would change")
+
+    sl = sub.add_parser("sample-labels", help="build the leak-judge validation sample (dev split)")
+    sl.add_argument("--data", type=Path, default=Path("data"))
+    sl.add_argument("--acceptance", type=Path, default=Path("acceptance.yaml"))
+    sl.add_argument("--acceptance-v2", type=Path, default=Path("acceptance-v2.yaml"))
+    sl.add_argument("--cache", type=Path, default=Path("cache"))
+    sl.add_argument("--base-url", default=None, help="OpenAI-compatible endpoint (to judge probes)")
 
     c = sub.add_parser("compare", help="compare a results file with the committed one")
     c.add_argument("candidate", type=Path)
@@ -86,14 +106,31 @@ def main(argv: list[str] | None = None) -> int:
         print("seal ok")
         return 0
 
-    if args.cmd == "run":
+    if args.cmd in ("run", "record"):
         from .experiment import run
+        from .models import DEFAULT_BASE_URL, Models, mark_recorded, recorded_splits
 
+        record = args.cmd == "record"
+        models = None
+        if record:
+            models = Models.open(args.cache, record=True,
+                                 base_url=args.base_url or DEFAULT_BASE_URL,
+                                 api_key_env=args.api_key_env)  # fmt: skip
+        elif args.split in recorded_splits(args.cache) and args.acceptance_v2.exists():
+            models = Models.open(args.cache)
         try:
-            results, latency = run(args.data, args.acceptance)
+            results, latency = run(
+                args.data, args.acceptance, heldout=args.split == "test", split=args.split,
+                models=models, acceptance_v2=args.acceptance_v2 if models else None,
+            )  # fmt: skip
         except SealError as e:
             print(f"refusing to run: {e}", file=sys.stderr)
             return 1
+        if record:
+            mark_recorded(args.cache, args.split, models)
+            print(f"recorded: {models.embeddings.misses} embeddings, "
+                  f"{models.generations.misses} generations, {models.judgements.misses} "
+                  "judgements added to the cache")  # fmt: skip
         _dump(args.out / "results.json", results)
         import platform
         import sqlite3
@@ -136,6 +173,25 @@ def main(argv: list[str] | None = None) -> int:
         md_path.write_text(md, encoding="utf-8", newline="\n")
         report_mod.update_readme(args.readme, results)
         print(f"wrote {md_path} and updated {args.readme}")
+        return 0
+
+    if args.cmd == "sample-labels":
+        from . import validation as val
+        from .experiment import run
+        from .llm import LeakJudge
+        from .models import DEFAULT_BASE_URL, Models
+
+        replay = Models.open(args.cache)
+        extras: dict = {}
+        run(args.data, args.acceptance, heldout=False, split="dev", models=replay,
+            acceptance_v2=args.acceptance_v2, extras=extras)  # fmt: skip
+        items, key = val.build_sample(extras["lab"], extras["judged"])
+        val.write_jsonl(val.SAMPLE, items)
+        val.write_jsonl(val.KEY, key)
+        live = Models.open(args.cache, record=True, base_url=args.base_url or DEFAULT_BASE_URL)
+        val.judge_items(items, LeakJudge(live.judgements, live.judge_model))
+        val.write_label_page(items, Path("validation/label.html"))
+        print(f"wrote {len(items)} items to {val.SAMPLE}; {live.judgements.misses} new judgements")
         return 0
 
     if args.cmd == "compare":

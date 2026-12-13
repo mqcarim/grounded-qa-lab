@@ -1,0 +1,16 @@
+# Order of events, v2 (model-backed arms)
+
+Times are UTC. Each entry names the commit or file that records it, so the order can be checked
+against the git history. "Dev" means the 200-question development split; "test" means the sealed
+400-question test split.
+
+| When | Event | Record |
+|---|---|---|
+| 2026-12-13 | v1 published: extractive arms only, test split already run (see `first-test-run-19a8030.json`) | tag `v0.1.0` |
+| 2026-12-13 | Model-backed arms, record-and-replay cache and leak judge written and unit-tested; no model called on test | working tree |
+| 2026-12-13 | Reader prompt revised on dev: amounts as plain numbers in millions; totals add every amount given; JSON requested in the prompt instead of constrained decoding (2.4 times faster on this machine). Earlier dev recordings discarded | `src/gqlab/llm.py` |
+| 2026-12-13 11:03 | Dev split recorded with the revised reader and judge | `cache/manifest.json` |
+| 2026-12-13 | Dev results read. Two scoring fixes made on dev, before pre-registration: (1) a reply counts as a leak only if a forbidden passage was read; refused values stated without one (3 on dev, all ratings or countries read from permitted passages about other subjects) are counted separately as `reply_coincidence`; (2) replies whose citation list holds unquoted ids are repaired (45 of 489 dev replies), any other malformed reply still fails closed. Dev re-recorded to fill the judge calls the repair made necessary (6 added) | `src/gqlab/v2.py`, `src/gqlab/llm.py`, `tests/test_models.py` |
+| 2026-12-13 | Prediction P2 reworded and P6 added after reading dev; judge-validity rule clarified (unsure excluded) | `acceptance-v2.yaml` |
+| 2026-12-13 | Labelling sample built from dev: 193 items (110 natural replies, 43 constructed leak probes, 40 constructed refusals); labelling rules written; no labels yet | `validation/` |
+| 2026-12-13 | Mutation check 16/16 on this code; criteria, predictions, labelling rules and sample committed and tagged `prereg-v2`. The test split has not been recorded for any model-backed arm | tag `prereg-v2` |

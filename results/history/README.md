@@ -8,7 +8,7 @@ git worktree add ../first-run 19a8030
 cd ../first-run && uv run gqlab run --out ../first-run-results
 ```
 
-It differs from the current results because of the changes listed in the main README under
+It differs from the current results because of the changes listed in [docs/METHODOLOGY.md](../../docs/METHODOLOGY.md) under
 "Changes made after the first test-split run". Its metric names follow the code at that commit:
 `accuracy` there counts correct refusals as correct, which this repository now reports
 separately.

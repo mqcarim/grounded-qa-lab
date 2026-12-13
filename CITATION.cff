@@ -1,0 +1,24 @@
+cff-version: 1.2.0
+message: "If you use this lab or its method, please cite it as below."
+title: "grounded-qa-lab: an evaluation lab for knowledge-grounded question answering under access control"
+type: software
+authors:
+  - family-names: Carim
+    given-names: Qasim
+version: 1.0.0
+date-released: 2026-12-13
+license: Apache-2.0
+repository-code: "https://github.com/mqcarim/grounded-qa-lab"
+keywords:
+  - retrieval-augmented generation
+  - LLM evaluation
+  - access control
+  - information retrieval
+  - pre-registration
+abstract: >-
+  A reproducible lab that asks sealed questions, as users with different permissions, of
+  retrieval-augmented pipelines over a synthetic document corpus with access labels. It scores
+  answer accuracy, wrong answers, refusals, grounding and three kinds of leak, with clustered
+  intervals and acceptance criteria declared before the test run. Real models (a learned embedding,
+  a small instruction-tuned generator and a judge from another model family) are recorded once and
+  replayed, so the benchmark and CI run offline and deterministically.

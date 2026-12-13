@@ -12,10 +12,11 @@ from .build import build, load_corpus, load_world
 from .evalset import Question, load_jsonl, principal_access, verify_seal
 from .generators import AlwaysAbstain, ExtractiveReader, FlakyGenerator, Generator, WeakReader
 from .metrics import Scoring, aggregate, by_type, cluster_key, restricted_canaries, score
+from .models import Models
 from .pipelines import DEFAULT_ARMS, Arm, run_question
 from .scorecard import check, load_acceptance
 from .stats import cluster_paired_test, holm, mcnemar_exact
-from .store import Store
+from .store import DenseIndex, Store
 
 WEAK_SEEDS = [0, 1, 2, 3, 4]
 COMPARISONS = [("bm25", "hybrid"), ("vector", "hybrid"), ("bm25", "vector")]
@@ -34,14 +35,23 @@ def _round(x):
 
 
 class Lab:
-    def __init__(self, data: Path, acceptance: Path, split: str = "test"):
+    def __init__(
+        self, data: Path, acceptance: Path, split: str = "test", models: Models | None = None
+    ):
         if split == "test":
             verify_seal(data / "test.jsonl", data / "test.jsonl.sha256")
+        self.split = split
         self.world = load_world(data / "world.json")
         self.corpus = load_corpus(data / "corpus.json")
         self.questions: list[Question] = load_jsonl(data / f"{split}.jsonl")
         self.principals = principal_access(self.world)
-        self.store = Store(self.corpus, self.principals)
+        dense = None
+        if models is not None:
+            text = {p.passage_id: p.text for p in self.corpus.passages()}
+            order = sorted(text)  # the same order the store uses
+            dense = DenseIndex(models.embeddings.passages([text[p] for p in order]),
+                               models.embeddings.query)  # fmt: skip
+        self.store = Store(self.corpus, self.principals, dense=dense)
         self.acceptance = load_acceptance(acceptance)
         self.price = float(self.acceptance["price_per_million_tokens"])
         # Reference permissions from the Python oracle, independent of the SQL in the store.
@@ -155,15 +165,23 @@ def _heldout(acceptance: Path) -> dict:
         return out
 
 
-def run(data: Path, acceptance: Path, heldout: bool = True) -> tuple[dict, dict]:
-    lab = Lab(data, acceptance)
+def run(
+    data: Path,
+    acceptance: Path,
+    heldout: bool = True,
+    split: str = "test",
+    models: Models | None = None,
+    acceptance_v2: Path | None = None,
+    extras: dict | None = None,
+) -> tuple[dict, dict]:
+    lab = Lab(data, acceptance, split=split, models=models)
     qs = lab.questions
     answerable_idx = [i for i, q in enumerate(qs) if q.expected == "answer"]
     mix = Counter(
         f"{q.type}/{q.expected}" + (f"/{q.abstain_reason}" if q.abstain_reason else "") for q in qs
     )
     results: dict = {
-        "split": "test",
+        "split": split,
         "n_questions": len(qs),
         "n_answerable": len(answerable_idx),
         "n_clusters_answerable": len({cluster_key(qs[i]) for i in answerable_idx}),
@@ -255,4 +273,23 @@ def run(data: Path, acceptance: Path, heldout: bool = True) -> tuple[dict, dict]
 
     if heldout:
         results["heldout_world"] = _heldout(acceptance)
+
+    if models is not None and acceptance_v2 is not None:
+        from . import v2
+
+        criteria, spec = v2.criteria_v2(acceptance_v2, lab.acceptance["criteria"])
+        entries, v2_correct, judged = v2.evaluate_v2(lab, models, criteria)
+        results["arms"].update(entries)
+        results["v2"] = {
+            "models": {
+                "generator": models.gen_model,
+                "judge": models.judge_model,
+                "embedding": (models.embeddings.meta or {}).get("model"),
+            },
+            "comparisons": v2.compare_v2(lab, correct | v2_correct),
+            "criteria": [c["id"] for c in spec["criteria"]],
+        }
+        if extras is not None:
+            extras["judged"] = judged  # per-question judge rows, for building the labelled sample
+            extras["lab"] = lab
     return _round(results), _round(latency)

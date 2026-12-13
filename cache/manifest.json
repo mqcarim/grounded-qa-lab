@@ -1,0 +1,44 @@
+{
+ "models": {
+  "embedding": {
+   "library": "fastembed 0.9.1",
+   "model": "BAAI/bge-small-en-v1.5",
+   "normalised": true,
+   "recorded": "2026-12-13"
+  },
+  "generator": "qwen2.5:3b-instruct",
+  "judge": "llama3.2:3b"
+ },
+ "recordings": [
+  {
+   "added": {
+    "embeddings": 47,
+    "generations": 489,
+    "judgements": 105
+   },
+   "date": "2026-12-13",
+   "split": "dev"
+  },
+  {
+   "added": {
+    "embeddings": 0,
+    "generations": 0,
+    "judgements": 1
+   },
+   "date": "2026-12-13",
+   "split": "dev"
+  },
+  {
+   "added": {
+    "embeddings": 0,
+    "generations": 0,
+    "judgements": 5
+   },
+   "date": "2026-12-13",
+   "split": "dev"
+  }
+ ],
+ "splits_recorded": [
+  "dev"
+ ]
+}
