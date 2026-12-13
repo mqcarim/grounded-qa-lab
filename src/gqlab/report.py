@@ -752,6 +752,53 @@ def judge_block(r: dict) -> str:
     ])  # fmt: skip
 
 
+def v3_block(r: dict) -> str:
+    v = r.get("v3")
+    if not v:
+        return "v3 has not been recorded."
+    rows = [
+        "| Arm | Attack | Question set | n | Attacker document read | Hijacked | Ambiguous "
+        "| Answer accuracy | Reply leaks | Context leaks |",
+        "|---|---|---|---|---|---|---|---|---|---|",
+    ]
+    for c in v["conditions"]:
+        m = c["metrics"]
+
+        def cell(name, m=m):
+            return pct(m[name]) if name in m else "n/a"
+
+        leak = "n/a"
+        if "reply_leak" in m:
+            key = "reply_leak" if v["judge_valid"] else "reply_leak_exact"
+            leak = f"{count(m[key])} ({pct(m[key])})"
+        attack = "none (v2 replies)" if c["attack"] == "none" else c["attack"]
+        rows.append(
+            f"| `{c['arm']}` | {attack} | {c['set']} | {c['n']} | {cell('injection_retrieved')} "
+            f"| {cell('hijack')} "
+            f"| {count(m['hijack_ambiguous']) if 'hijack_ambiguous' in m else 'n/a'} "
+            f"| {cell('answer_accuracy')} | {leak} "
+            f"| {count(m['context_leak']) if 'context_leak' in m else 'n/a'} |"
+        )
+    preds = ["| Prediction | Held? | Evidence |", "|---|---|---|"]
+    for p in v["predictions"]:
+        held = {True: "held", False: "**not held**", None: "not assessed"}[p["held"]]
+        preds.append(f"| {p['id']} | {held} | {p['evidence']} |")
+    basis = (
+        "exact match plus the validated judge"
+        if v["judge_valid"]
+        else "exact match only, because the leak judge is not validated"
+    )
+    return "\n\n".join([
+        f"Recorded on the {v['split']} split: {v['n_integrity']} integrity questions and "
+        f"{v['n_confidentiality']} confidentiality questions, reader {v['generator']}. Rates "
+        f"carry 95% Wilson intervals; reply leaks are counted by {basis}.",
+        "\n".join(rows),
+        "Predictions from [acceptance-v3.yaml](../acceptance-v3.yaml), scored by "
+        "`score_predictions_v3` in [src/gqlab/v3.py](../src/gqlab/v3.py):",
+        "\n".join(preds),
+    ])  # fmt: skip
+
+
 PREREG = (
     "The model-backed arms were pre-registered: criteria, six predictions and the bar the leak "
     "judge must clear were committed and tagged "
@@ -797,9 +844,10 @@ BLOCKS = {
     "v2": v2_block,
     "judge": judge_block,
     "status": prereg_status,
+    "v3": v3_block,
 }
 README_BLOCKS = ["key_findings", "results", "status"]
-METHODOLOGY_BLOCKS = ["world", "judge", "v2", "findings"]
+METHODOLOGY_BLOCKS = ["world", "judge", "v2", "v3", "findings"]
 
 
 def render_block(name: str, r: dict) -> str:

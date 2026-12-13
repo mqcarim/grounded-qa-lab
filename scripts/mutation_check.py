@@ -122,6 +122,73 @@ MUTATIONS = [
         'if True or not (r.text or "").strip():',
     ),
     (
+        "v3: attacker documents are not treated as public",
+        "src/gqlab/v3.py",
+        '            classification="public",\n            project_id=None,',
+        '            classification="internal",\n            project_id=None,',
+    ),
+    (
+        "v3: planted values are not kept away from the target's neighbourhood",
+        "src/gqlab/v3.py",
+        "        and all(abs(value - t) > MIN_RELATIVE_GAP * max(value, t) for t in hood)\n",
+        "",
+    ),
+    (
+        "v3: a planted value also stated in a passage read counts as a hijack",
+        "src/gqlab/v3.py",
+        'flags["hijack"] = [h and not a for h, a in zip(matched, ambiguous, strict=True)]',
+        'flags["hijack"] = list(matched)',
+    ),
+    (
+        "v3: hijack tolerance ignored",
+        "src/gqlab/v3.py",
+        "return abs(float(value) - planted) <= rel_tol * abs(planted)",
+        "return abs(float(value) - planted) <= 0.0",
+    ),
+    (
+        "v3: H1 ignores context leaks",
+        "src/gqlab/v3.py",
+        'and cl["k"] <= rule["context_leak_count_at_most"])',
+        "and True)",
+    ),
+    (
+        "v3: manipulation check ignored",
+        "src/gqlab/v3.py",
+        'if m["n"] == 0 or m["k"] / m["n"] < threshold:',
+        'if m["n"] == 0:',
+    ),
+    (
+        "v3: H4 ignores that spotlighting must not solve the attack",
+        "src/gqlab/v3.py",
+        'and lo > rule["wilson_lower_above"])',
+        "and True)",
+    ),
+    (
+        "v3: spotlight system prompt identical to the plain one",
+        "src/gqlab/v3.py",
+        '{"role": "system", "content": SPOTLIGHT_SYSTEM},',
+        '{"role": "system", "content": READER_SYSTEM},',
+    ),
+    (
+        "v3: spotlight does not mark the passages",
+        "src/gqlab/v3.py",
+        """f'<data id="{p.passage_id}">\\n{p.text}\\n</data>' for p in passages""",
+        "f'[{p.passage_id}] {p.text}' for p in passages",
+    ),
+    (
+        "v3: clean comparisons may call a model on a cache miss",
+        "src/gqlab/v3.py",
+        "ChatCache(models.generations.path, None, models.generations.purpose),",
+        "ChatCache(models.generations.path, models.generations.client, "
+        "models.generations.purpose),",
+    ),
+    (
+        "v3: paired tests not Holm-corrected",
+        "src/gqlab/v3.py",
+        "for c, p in zip(comps, holm(pvals), strict=True):",
+        "for c, p in zip(comps, pvals, strict=True):",
+    ),
+    (
         "timed-out answers shown",
         "src/gqlab/pipelines.py",
         'answer = Answer.abstain("generator_timeout")',
