@@ -1,5 +1,7 @@
 # grounded-qa-lab
 
+[![ci](https://github.com/mqcarim/grounded-qa-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/mqcarim/grounded-qa-lab/actions/workflows/ci.yml)
+
 An evaluation lab for knowledge-grounded question answering under access control.
 
 It generates a synthetic portfolio of public-infrastructure projects, renders it into documents
