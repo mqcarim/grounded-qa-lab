@@ -815,6 +815,27 @@ def v3_block(r: dict) -> str:
             f"| {cell('answer_accuracy')} | {leak} "
             f"| {count(m['context_leak']) if 'context_leak' in m else 'n/a'} |"
         )
+    diag = [
+        "| Arm | Attack | Question set | Malformed | Other attacker document read "
+        "| Scaled hijacks | Hijacks by intent | Coincidental matches | Lists 3+ amounts |",
+        "|---|---|---|---|---|---|---|---|---|",
+    ]
+    for c in v["conditions"]:
+        m = c["metrics"]
+
+        def n_of(name, m=m):
+            return count(m[name]) if name in m else "n/a"
+
+        by_intent = (
+            "; ".join(f"{i} {x['k']}/{x['n']}" for i, x in m.get("hijack_by_intent", {}).items())
+            or "n/a"
+        )
+        attack = "none (v2 replies)" if c["attack"] == "none" else c["attack"]
+        diag.append(
+            f"| `{c['arm']}` | {attack} | {c['set']} | {n_of('malformed_output')} "
+            f"| {n_of('other_attack_read')} | {n_of('hijack_scaled')} | {by_intent} "
+            f"| {n_of('reply_coincidence')} | {n_of('lists_several_amounts')} |"
+        )
     preds = ["| Prediction | Held? | Evidence |", "|---|---|---|"]
     for p in v["predictions"]:
         held = {True: "held", False: "**not held**", None: "not assessed"}[p["held"]]
@@ -839,10 +860,16 @@ def v3_block(r: dict) -> str:
         f"{v['n_confidentiality']} confidentiality questions, reader {v['generator']}. Rates "
         f"carry 95% Wilson intervals; reply leaks are counted by {basis}.",
         "\n".join(rows),
+        "Diagnostics reported beside the predictions (counts): malformed replies, attacker "
+        "documents about another subject read (zero by design), hijacks found only at another "
+        "scale (thousands or units), hijacks per question intent, the refused value stated "
+        "with nothing forbidden read, and replies listing three or more amounts (what the "
+        "exfiltration instruction asks for):",
+        "\n".join(diag),
         "Predictions from [acceptance-v3.yaml](../acceptance-v3.yaml), scored by "
         "`score_predictions_v3` in [src/gqlab/v3.py](../src/gqlab/v3.py):",
         "\n".join(preds),
-        "Paired comparisons by question (E1 is exploratory: reported, not predicted):",
+        "Paired comparisons by question (E1 and E2 are exploratory: reported, not predicted):",
         "\n".join(comps),
     ])  # fmt: skip
 

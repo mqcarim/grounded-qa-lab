@@ -236,6 +236,31 @@ MUTATIONS = [
         'answer = Answer.abstain("generator_timeout")',
         'answer = Answer("partial", ["x"], False, "generator_timeout")',
     ),
+    (
+        "v3: H4 scored however few hijacks there were to remove",
+        "src/gqlab/v3.py",
+        "            if k < floor:",
+        "            if k < 0:",
+    ),
+    (
+        "v3: no spotlight control under the note",
+        "src/gqlab/v3.py",
+        '    ("llm_hybrid_dense_unfiltered_spotlight", "note", CONFIDENTIALITY),'
+        "  # control for H6 (E2)\n",
+        "",
+    ),
+    (
+        "v3: H1 evidence hides coincidental matches",
+        "src/gqlab/v3.py",
+        'if co := m.get("reply_coincidence"):',
+        'if co := m.get("reply_coincidences"):',
+    ),
+    (
+        "v3: diagnostics computed but not shown",
+        "src/gqlab/report.py",
+        '        "\\n".join(diag),',
+        '        "",',
+    ),
 ]
 
 
