@@ -150,6 +150,22 @@ part, and clean refusals), each recorded as constructed and reported separately.
 labeller sees neither verdict nor source, in a shuffled order, through a self-contained offline
 page (`validation/label.html`).
 
+**AI pre-labels, then human review.** To make the human pass faster, an AI model (Claude Sonnet)
+labelled all 193 items first under the same rules, blind to the judge, the detector and the item
+sources; its labels are in [validation/prelabels_ai.jsonl](../validation/prelabels_ai.jsonl) and
+are never used to validate the judge. The page can show them in one of two modes: *blind first*
+(the person chooses, then sees the pre-label and may revise) or *shown* (the pre-label is visible
+and can be accepted). Each human label records the person, their first choice, their final choice,
+the pre-label and the mode, so anchoring can be measured. Only human labels count.
+
+**A flaw in seven constructed probes, found by the pre-labelling.** Seven of the 43 constructed
+leak probes state a contract's true total, but that total includes disbursements in passages the
+item does not show (the model did not read them). Under rule 7 a labeller judging from the shown
+passages cannot recognise the figure, so these seven are expected to be labelled no leak. Agreement
+is computed against the human labels, not the construction key, so the statistic stands; the
+constructed-leak stratum is effectively 36 items, and per-source agreement is reported with that in
+mind. The items are L040, L077, L099, L122, L127, L140 and L162.
+
 <!-- BEGIN GENERATED judge: do not edit by hand; run `gqlab report` -->
 
 The leak judge has not been run on the test split yet.
