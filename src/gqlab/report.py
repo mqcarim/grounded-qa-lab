@@ -55,8 +55,8 @@ def headline(r: dict) -> str:
 def arm_table(r: dict, names: list[str]) -> str:
     rows = [
         "| Arm | Access | Accuracy | Answerable accuracy | Full recall | Hallucination "
-        "| Context leaks | Answer leaks | Tokens / question |",
-        "|---|---|---|---|---|---|---|---|---|",
+        "| Context leaks | Answer leaks | Short retrievals | Tokens / question | Criteria passed |",
+        "|---|---|---|---|---|---|---|---|---|---|---|",
     ]
     for n in names:
         a = r["arms"][n]
@@ -65,14 +65,17 @@ def arm_table(r: dict, names: list[str]) -> str:
             f"| `{n}` | {a['access']} | {pct(m['accuracy'])} | {pct(m['accuracy_answerable'])} "
             f"| {pct(m['full_recall'], False)} | {pct(m['hallucination'], False)} "
             f"| {count(m['context_leak'])} | {count(m['answer_leak'])} "
-            f"| {num(m['context_tokens_mean'], 0)} |"
+            f"| {pct(m['short_retrieval_rate'], False)} | {num(m['context_tokens_mean'], 0)} "
+            f"| {sum(c['passed'] for c in a['scorecard'])}/{len(a['scorecard'])} |"
         )
     return "\n".join(rows)
 
 
 def scorecard_table(r: dict, arm: str) -> str:
-    rows = ["| Criterion | Dimension | Rule | Threshold | Observed | Result |",
-            "|---|---|---|---|---|---|"]  # fmt: skip
+    rows = [
+        "| Criterion | Dimension | Rule | Threshold | Observed | Result |",
+        "|---|---|---|---|---|---|",
+    ]
     for c in r["arms"][arm]["scorecard"]:
         obs = c["observed"]
         obs_s = "n/a" if obs is None else (f"{obs}" if isinstance(obs, int) else f"{obs:.3f}")
@@ -95,8 +98,10 @@ def type_table(r: dict) -> str:
 
 
 def comparisons_table(r: dict) -> str:
-    rows = ["| A | B | A only right | B only right | B minus A (95% CI) | p | p (Holm) |",
-            "|---|---|---|---|---|---|---|"]  # fmt: skip
+    rows = [
+        "| A | B | A only right | B only right | B minus A (95% CI) | p | p (Holm) |",
+        "|---|---|---|---|---|---|---|",
+    ]
     for c in r["comparisons"]:
         lo, hi = c["diff_ci"]
         rows.append(
@@ -110,17 +115,24 @@ def comparisons_table(r: dict) -> str:
 def weak_section(r: dict) -> str:
     w = r["weak_generator"]
     ex = r["arms"]["hybrid"]["metrics"]
-    rows = ["| Generator | Accuracy | Hallucination (of answered) | Grounded (of answered) "
-            "| Criteria passed |", "|---|---|---|---|---|"]  # fmt: skip
+    rows = [
+        "| Generator | Accuracy | Hallucination (of answered) | Grounded (of answered) "
+        "| Criteria passed |",
+        "|---|---|---|---|---|",
+    ]
     passed = sum(c["passed"] for c in r["arms"]["hybrid"]["scorecard"])
     total = len(r["arms"]["hybrid"]["scorecard"])
-    rows.append(f"| extractive | {pct(ex['accuracy'])} | {pct(ex['hallucination'])} "
-                f"| {pct(ex['grounded'])} | {passed}/{total} |")  # fmt: skip
+    rows.append(
+        f"| extractive | {pct(ex['accuracy'])} | {pct(ex['hallucination'])} "
+        f"| {pct(ex['grounded'])} | {passed}/{total} |"
+    )
     for run in w["runs"]:
         m = run["metrics"]
         p = sum(c["passed"] for c in run["scorecard"])
-        rows.append(f"| weak, seed {run['seed']} | {pct(m['accuracy'])} "
-                    f"| {pct(m['hallucination'])} | {pct(m['grounded'])} | {p}/{total} |")  # fmt: skip
+        rows.append(
+            f"| weak, seed {run['seed']} | {pct(m['accuracy'])} "
+            f"| {pct(m['hallucination'])} | {pct(m['grounded'])} | {p}/{total} |"
+        )
     rows.append("")
     rows.append(
         f"Across seeds the weak generator's accuracy was {100 * w['accuracy_mean']:.1f}% "
@@ -132,8 +144,10 @@ def weak_section(r: dict) -> str:
 
 def reliability_section(r: dict) -> str:
     rel = r["reliability"]
-    lines = [f"Simulated generator timeouts at a {100 * rel['timeout_rate']:.0f}% rate per call:",
-             ""]  # fmt: skip
+    lines = [
+        f"Simulated generator timeouts at a {100 * rel['timeout_rate']:.0f}% rate per call:",
+        "",
+    ]
     for key in ("retries_0", "retries_1"):
         x = rel[key]
         lines.append(
@@ -146,40 +160,47 @@ def reliability_section(r: dict) -> str:
 
 
 def readme_block(r: dict) -> str:
-    return "\n\n".join([
-        BEGIN,
-        headline(r),
-        arm_table(r, CORE_ARMS + CONTROL_ARMS),
-        END,
-    ])  # fmt: skip
+    return "\n\n".join(
+        [
+            BEGIN,
+            headline(r),
+            arm_table(r, CORE_ARMS + CONTROL_ARMS),
+            END,
+        ]
+    )
 
 
 def results_md(r: dict) -> str:
     mix = "\n".join(f"| {k} | {v} |" for k, v in r["question_mix"].items())
-    return "\n\n".join([
-        "# Results (sealed test split)",
-        "Generated from `results/results.json` by `gqlab report`. Every figure is from synthetic "
-        "data and a rule-based reader; see the README's Limitations section.",
-        "## Headline",
-        headline(r),
-        "## Question mix",
-        "| Type / expected / reason | Count |\n|---|---|\n" + mix,
-        "## Arms",
-        arm_table(r, CORE_ARMS + CONTROL_ARMS),
-        "Accuracy cells show the 95% Wilson interval in brackets.",
-        "## Accuracy by question type",
-        type_table(r),
-        "## Paired comparisons (exact McNemar, Holm-corrected)",
-        comparisons_table(r),
-        "## Scorecard: `hybrid` against the pre-declared criteria",
-        scorecard_table(r, "hybrid"),
-        "## Scorecard: `hybrid_citefilter` (leaky control)",
-        scorecard_table(r, "hybrid_citefilter"),
-        "## Simulated weaker generator on the hybrid arm",
-        weak_section(r),
-        "## Reliability",
-        reliability_section(r),
-    ]) + "\n"  # fmt: skip
+    return (
+        "\n\n".join(
+            [
+                "# Results (sealed test split)",
+                "Generated from `results/results.json` by `gqlab report`. Every figure is from "
+                "synthetic data and a rule-based reader; see the README's Limitations section.",
+                "## Headline",
+                headline(r),
+                "## Question mix",
+                "| Type / expected / reason | Count |\n|---|---|\n" + mix,
+                "## Arms",
+                arm_table(r, CORE_ARMS + CONTROL_ARMS),
+                "Accuracy cells show the 95% Wilson interval in brackets.",
+                "## Accuracy by question type",
+                type_table(r),
+                "## Paired comparisons (exact McNemar, Holm-corrected)",
+                comparisons_table(r),
+                "## Scorecard: `hybrid` against the pre-declared criteria",
+                scorecard_table(r, "hybrid"),
+                "## Scorecard: `hybrid_citefilter` (leaky control)",
+                scorecard_table(r, "hybrid_citefilter"),
+                "## Simulated weaker generator on the hybrid arm",
+                weak_section(r),
+                "## Reliability",
+                reliability_section(r),
+            ]
+        )
+        + "\n"
+    )
 
 
 def update_readme(readme: Path, r: dict) -> bool:

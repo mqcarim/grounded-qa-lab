@@ -103,12 +103,12 @@ class Question:
 
 
 def principal_access(world: World) -> dict[str, PrincipalAccess]:
-    return {
-        p.id: PrincipalAccess(p.id, p.groups, p.projects, p.revoked) for p in world.principals
-    }
+    return {p.id: PrincipalAccess(p.id, p.groups, p.projects, p.revoked) for p in world.principals}
 
 
-def generate_questions(world: World, corpus: Corpus, seed: int, split: str, n: int) -> list[Question]:
+def generate_questions(
+    world: World, corpus: Corpus, seed: int, split: str, n: int
+) -> list[Question]:
     style = "A" if split == "dev" else "B"
     rng = random.Random(f"{seed}-{split}")
     facts = corpus.fact_index()
@@ -144,8 +144,12 @@ def generate_questions(world: World, corpus: Corpus, seed: int, split: str, n: i
         answer: str | float | None = None
         accept: list[str] = []
 
-        if intent in ("contract_contractor", "contract_value", "contractor_country_via_contract",
-                      "total_disbursed"):  # fmt: skip
+        if intent in (
+            "contract_contractor",
+            "contract_value",
+            "contractor_country_via_contract",
+            "total_disbursed",
+        ):
             if unanswerable:
                 cid = f"C{rng.randint(len(contracts) + 100, 9999):04d}"
                 subject = cid
@@ -170,8 +174,11 @@ def generate_questions(world: World, corpus: Corpus, seed: int, split: str, n: i
             fields["cid"] = cid
         elif intent in ("project_region", "safeguard_rating", "integrity_ref"):
             if unanswerable:
-                pool = [p for p in projects if p.id not in (reviewed if intent ==
-                        "safeguard_rating" else referred)]  # fmt: skip
+                pool = [
+                    p
+                    for p in projects
+                    if p.id not in (reviewed if intent == "safeguard_rating" else referred)
+                ]
             elif intent == "safeguard_rating":
                 pool = [p for p in projects if p.id in reviewed]
             elif intent == "integrity_ref":

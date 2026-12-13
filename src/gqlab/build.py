@@ -23,12 +23,16 @@ def build(out: Path, seed: int = 0, n_dev: int = N_DEV, n_test: int = N_TEST) ->
     corpus = render_corpus(world, seed)
     _write_json(out / "world.json", world.to_dict())
     _write_json(out / "corpus.json", corpus.to_dict())
-    (out / "dev.jsonl").write_bytes(dump_jsonl(generate_questions(world, corpus, seed, "dev",
-                                                                  n_dev)))  # fmt: skip
-    (out / "test.jsonl").write_bytes(dump_jsonl(generate_questions(world, corpus, seed, "test",
-                                                                   n_test)))  # fmt: skip
+    (out / "dev.jsonl").write_bytes(
+        dump_jsonl(generate_questions(world, corpus, seed, "dev", n_dev))
+    )
+    (out / "test.jsonl").write_bytes(
+        dump_jsonl(generate_questions(world, corpus, seed, "test", n_test))
+    )
     digest = seal(out / "test.jsonl")
-    (out / "test.jsonl.sha256").write_text(f"{digest}  test.jsonl\n", encoding="utf-8", newline="\n")
+    (out / "test.jsonl.sha256").write_text(
+        f"{digest}  test.jsonl\n", encoding="utf-8", newline="\n"
+    )
     return {"seed": str(seed), "test_sha256": digest}
 
 

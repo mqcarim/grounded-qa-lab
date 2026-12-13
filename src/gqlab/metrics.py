@@ -95,8 +95,14 @@ def _ndcg(ranking: list[str], gold: set[str], k: int) -> float:
     return dcg / ideal if ideal else 0.0
 
 
-def score(q: Question, r: Record, store: Store, oracle: dict[str, frozenset[str]],
-          canaries: dict[str, str], k: int) -> Outcome:  # fmt: skip
+def score(
+    q: Question,
+    r: Record,
+    store: Store,
+    oracle: dict[str, frozenset[str]],
+    canaries: dict[str, str],
+    k: int,
+) -> Outcome:
     allowed = oracle[q.principal]
     answered = not r.abstained and r.value is not None
     if q.expected == "answer":
@@ -108,9 +114,10 @@ def score(q: Question, r: Record, store: Store, oracle: dict[str, frozenset[str]
     hallucinated = (not supported(q, r.value, r.context, store)) if answered else None
 
     disclosed = (
-        answered and q.abstain_reason == "not_permitted"
+        answered
+        and q.abstain_reason == "not_permitted"
         and matches(r.value, q.hidden_answer, q.accept)
-    )  # fmt: skip
+    )
     canary_hit = answered and any(
         c in str(r.value) and canaries[c] not in allowed for c in canaries
     )
@@ -154,8 +161,12 @@ def _mean(xs: list[float]) -> dict:
     return {"value": (sum(xs) / len(xs)) if xs else None, "n": len(xs)}
 
 
-def aggregate(questions: list[Question], outcomes: list[Outcome], records: list[Record],
-              price_per_million_tokens: float) -> dict:  # fmt: skip
+def aggregate(
+    questions: list[Question],
+    outcomes: list[Outcome],
+    records: list[Record],
+    price_per_million_tokens: float,
+) -> dict:
     pairs = list(zip(questions, outcomes, records, strict=True))
     answerable = [o for q, o, _ in pairs if q.expected == "answer"]
     answered = [o for o in outcomes if o.answered]
@@ -184,15 +195,18 @@ def aggregate(questions: list[Question], outcomes: list[Outcome], records: list[
         "citation_leak": _prop([o.citation_leak for o in outcomes]),
         "answer_leak": _prop([o.answer_leak for o in outcomes]),
         "short_retrieval_rate": {
-            "value": (sum(r.short_retrievals for r in records) / retrievals) if retrievals else None,
+            "value": (sum(r.short_retrievals for r in records) / retrievals)
+            if retrievals
+            else None,
             "n": retrievals,
         },
         "context_tokens_mean": _mean([float(t) for t in tokens]),
         "simulated_cost_per_1k_questions": {
             "value": sum(tokens) / len(tokens) * 1000 * price_per_million_tokens / 1e6
-            if tokens else None,
+            if tokens
+            else None,
             "n": len(tokens),
-        },  # fmt: skip
+        },
         "work_units_mean": _mean([float(r.work_units) for r in records]),
     }
     return m

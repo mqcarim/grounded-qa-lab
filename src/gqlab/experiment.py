@@ -21,7 +21,7 @@ COMPARISONS = [("bm25", "hybrid"), ("vector", "hybrid"), ("bm25", "vector")]
 
 def _round(x):
     if isinstance(x, float):
-        return round(x, 6)
+        return float(f"{x:.6g}")  # significant figures, so small p-values survive
     if isinstance(x, dict):
         return {k: _round(v) for k, v in x.items()}
     if isinstance(x, list):
@@ -99,8 +99,9 @@ def run(data: Path, acceptance: Path) -> tuple[dict, dict]:
     comps = []
     for a, b in COMPARISONS:
         t = mcnemar_exact(correct[a], correct[b])
-        mean, lo, hi = paired_bootstrap([float(x) for x in correct[a]],
-                                        [float(x) for x in correct[b]])  # fmt: skip
+        mean, lo, hi = paired_bootstrap(
+            [float(x) for x in correct[a]], [float(x) for x in correct[b]]
+        )
         comps.append({"a": a, "b": b, **t, "diff_b_minus_a": mean, "diff_ci": [lo, hi]})
     for c, p in zip(comps, holm([c["p_value"] for c in comps]), strict=True):
         c["p_holm"] = p
@@ -134,12 +135,11 @@ def run(data: Path, acceptance: Path) -> tuple[dict, dict]:
     rel = {}
     for retries in (0, 1):
         gen = FlakyGenerator(ExtractiveReader(), timeout_rate=0.2, seed=7)
-        recs = [
-            run_question(lab.store, hybrid, gen, q, retries=retries)
-            for q in qs
+        recs = [run_question(lab.store, hybrid, gen, q, retries=retries) for q in qs]
+        outs = [
+            score(q, r, lab.store, lab.oracle, lab.canaries, hybrid.k)
+            for q, r in zip(qs, recs, strict=True)
         ]
-        outs = [score(q, r, lab.store, lab.oracle, lab.canaries, hybrid.k)
-                for q, r in zip(qs, recs, strict=True)]  # fmt: skip
         timed_out = [r for r in recs if r.reason == "generator_timeout"]
         rel[f"retries_{retries}"] = {
             "timeouts_unrecovered": len(timed_out),

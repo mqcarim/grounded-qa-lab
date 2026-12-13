@@ -127,5 +127,7 @@ def run_question(
     )
 
 
-def run_arm(store: Store, arm: Arm, generator: Generator, questions: list[Question]) -> list[Record]:
+def run_arm(
+    store: Store, arm: Arm, generator: Generator, questions: list[Question]
+) -> list[Record]:
     return [run_question(store, arm, generator, q) for q in questions]

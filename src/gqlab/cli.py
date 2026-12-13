@@ -32,8 +32,11 @@ def _close(a, b, tol: float, where: str = "") -> list[str]:
     if isinstance(a, list) and isinstance(b, list):
         if len(a) != len(b):
             return [f"{where}: length {len(a)} != {len(b)}"]
-        return [d for i, (x, y) in enumerate(zip(a, b, strict=True))
-                for d in _close(x, y, tol, f"{where}[{i}]")]  # fmt: skip
+        return [
+            d
+            for i, (x, y) in enumerate(zip(a, b, strict=True))
+            for d in _close(x, y, tol, f"{where}[{i}]")
+        ]
     if isinstance(a, float) or isinstance(b, float):
         if a is None or b is None or abs(float(a) - float(b)) > tol:
             return [f"{where}: {a} != {b}"]

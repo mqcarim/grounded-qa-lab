@@ -108,8 +108,7 @@ def render_corpus(world: World, seed: int) -> Corpus:
         d = new_doc("project_brief", f"Project brief: {p.name}", "public", p.id)
         add(
             d,
-            f"{p.name} (project {p.id}) is a {p.sector} investment located in the "
-            f"{region} region.",
+            f"{p.name} (project {p.id}) is a {p.sector} investment located in the {region} region.",
             [["project_region", p.id]],
         )
         add(

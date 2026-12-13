@@ -39,9 +39,12 @@ AND (
   EXISTS (SELECT 1 FROM doc_allow a WHERE a.doc_id = d.doc_id AND a.principal_id = :pid)
   OR d.classification = 'public'
   OR (d.classification = 'internal' AND (
-        EXISTS (SELECT 1 FROM principal_project pp
-                WHERE pp.principal_id = :pid AND pp.project_id = d.project_id
-                  AND pp.revoked = 0)
+        (EXISTS (SELECT 1 FROM principal_project pp
+                 WHERE pp.principal_id = :pid AND pp.project_id = d.project_id
+                   AND pp.revoked = 0)
+         AND NOT EXISTS (SELECT 1 FROM principal_project pr
+                         WHERE pr.principal_id = :pid AND pr.project_id = d.project_id
+                           AND pr.revoked = 1))
         OR EXISTS (SELECT 1 FROM principal_group g
                    WHERE g.principal_id = :pid AND g.group_name = 'portfolio')))
   OR (d.classification = 'restricted' AND

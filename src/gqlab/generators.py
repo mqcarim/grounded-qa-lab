@@ -107,12 +107,14 @@ class ExtractiveReader:
                     return m.group(1), p.passage_id
         return None
 
-    def _contract_field(self, question: str, retrieve: Retrieve, pattern: str) -> Answer:
+    def _contract_field(
+        self, question: str, retrieve: Retrieve, pattern: str, query: str | None = None
+    ) -> Answer:
         m = CID.search(question)
         if not m:
             return Answer.abstain("no_subject")
         cid = m.group(0)
-        found = self._find(retrieve(question), f"Contract {cid} ", pattern)
+        found = self._find(retrieve(query or question), f"Contract {cid} ", pattern)
         if not found:
             return Answer.abstain("not_in_context")
         return Answer(found[0], [found[1]])
@@ -163,8 +165,10 @@ class ExtractiveReader:
 
     # Two-hop and alias ------------------------------------------------------------------------
     def _country_of(self, name: str, retrieve: Retrieve) -> Answer:
-        rx = re.compile(r"^(.+?) is a firm registered in (\w+)\.(?: It is commonly referred "
-                        r"to as (\w+)\.)?")  # fmt: skip
+        rx = re.compile(
+            r"^(.+?) is a firm registered in (\w+)\.(?: It is commonly referred "
+            r"to as (\w+)\.)?"
+        )
         best: tuple[float, str, str] | None = None
         for p in retrieve(f"{name} firm registered"):
             m = rx.search(p.text)
@@ -179,7 +183,11 @@ class ExtractiveReader:
         return Answer(best[1], [best[2]])
 
     def _contractor_country_via_contract(self, question: str, retrieve: Retrieve) -> Answer:
-        first = self._contract_contractor(question, retrieve)
+        # Decompose: first ask for the contract's counterparty, then for that firm's country.
+        # Sending the whole question first lets "firm" and "registered" pull in every profile.
+        m = CID.search(question)
+        sub = f"Contract {m.group(0)} signed with" if m else None
+        first = self._contract_field(question, retrieve, r"signed with (.+?) in \d{4}\.", sub)
         if first.abstained:
             return first
         second = self._country_of(str(first.value), retrieve)
@@ -202,8 +210,11 @@ class ExtractiveReader:
         if not found:
             return Answer.abstain("not_in_context")
         cid, first_cite = found
-        hop = self._find(retrieve(f"Contract {cid} signed with"), f"Contract {cid} ",
-                         r"signed with (.+?) in \d{4}\.")  # fmt: skip
+        hop = self._find(
+            retrieve(f"Contract {cid} signed with"),
+            f"Contract {cid} ",
+            r"signed with (.+?) in \d{4}\.",
+        )
         if not hop:
             return Answer.abstain("not_in_context")
         return Answer(hop[0], [first_cite, hop[1]])
