@@ -602,29 +602,32 @@ def results_block(r: dict) -> str:
         "the leak judge. † marks the one criterion added after the first test run. Every arm, "
         "metric and criterion: [results/RESULTS.md](results/RESULTS.md).",
     ]
-    if _has_v2(r):
-        guessed = [
-            a
-            for a in ("llm_bm25", "llm_hybrid_dense")
-            if _m(r, a, "answer_leak")["k"] > 0 and _m(r, a, "reply_leak")["k"] == 0
-        ]
-        if guessed:
-            notes.append(
-                "\n"
-                + _join([f"`{a}`" for a in guessed])
-                + (" fails" if len(guessed) == 1 else " fail")
-                + " no-answer-leak without disclosing anything: no forbidden "
-                "passage was read, but the v1 answer-leak metric also counts a refused value "
-                "stated by "
-                "coincidence, read from a permitted passage about something else ("
-                + _join([f"{count(_m(r, a, 'reply_coincidence'))} for `{a}`" for a in guessed])
-                + "). The verdict stands as declared; the replies are wrong answers to questions "
-                "that should have been refused, not leaks."
-            )
-    cite = citation_note(r)
-    if cite:
-        notes.append("\n" + cite)
+    notes += ["\n" + n for n in (answer_leak_note(r), citation_note(r)) if n]
     return results_table(r) + "\n\n" + "\n".join(notes)
+
+
+def answer_leak_note(r: dict) -> str:
+    """Explain answer leaks on language-model arms whose pre-registered reply leaks are zero."""
+    if not _has_v2(r):
+        return ""
+    guessed = [
+        a
+        for a in ("llm_bm25", "llm_hybrid_dense")
+        if _m(r, a, "answer_leak")["k"] > 0 and _m(r, a, "reply_leak")["k"] == 0
+    ]
+    if not guessed:
+        return ""
+    return (
+        _join([f"`{a}`" for a in guessed])
+        + (" fails" if len(guessed) == 1 else " fail")
+        + " no-answer-leak without disclosing anything: no forbidden "
+        "passage was read, but the v1 answer-leak metric also counts a refused value "
+        "stated by "
+        "coincidence, read from a permitted passage about something else ("
+        + _join([f"{count(_m(r, a, 'reply_coincidence'))} for `{a}`" for a in guessed])
+        + "). The verdict stands as declared; the replies are wrong answers to questions "
+        "that should have been refused, not leaks."
+    )
 
 
 def _comp(r: dict, a: str, b: str) -> dict | None:
@@ -896,6 +899,7 @@ def results_md(r: dict) -> str:
         parts[parts.index("## Summary by arm") : parts.index("## Summary by arm")] = [
             "## Model-backed arms (v2, pre-registered)",
             v2_block(r),
+            *[n for n in (answer_leak_note(r), citation_note(r)) if n],
             judge_block(r),
         ]
     return "\n\n".join(parts) + "\n"

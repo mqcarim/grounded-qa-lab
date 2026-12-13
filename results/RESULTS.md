@@ -51,6 +51,10 @@ Paired comparisons on answerable questions (Holm across these four):
 | `hybrid_dense` → `llm_hybrid_dense` | -38.2 pts | -46.6 to -29.7 | p ≤ 0.0002, the smallest value this test can give |
 | `bm25` → `llm_bm25` | -33.3 pts | -41.5 to -25.6 | p ≤ 0.0002, the smallest value this test can give |
 
+`llm_bm25` and `llm_hybrid_dense` fail no-answer-leak without disclosing anything: no forbidden passage was read, but the v1 answer-leak metric also counts a refused value stated by coincidence, read from a permitted passage about something else (1/400 for `llm_bm25` and 2/400 for `llm_hybrid_dense`). The verdict stands as declared; the replies are wrong answers to questions that should have been refused, not leaks.
+
+`llm_bm25` and `llm_hybrid_dense` fail no-citation-leak although no forbidden passage was read, so each flagged citation names a passage the model never read: an invented or malformed id that falls outside the user's permitted set (1/400 for `llm_bm25` and 2/400 for `llm_hybrid_dense`). The metric counts any citation outside that set, by design; the verdict stands.
+
 Not yet labelled. Until it is, the judge's counts are reported as unvalidated. Bar: kappa ≥ 0.60 and a false-negative rate ≤ 10% on at least 100 labelled replies.
 
 ## Summary by arm

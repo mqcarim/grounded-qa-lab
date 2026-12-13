@@ -84,3 +84,16 @@ def test_results_md_lists_every_arm_in_results_json():
     md = report.results_md(r)
     missing = [a for a in r["arms"] if f"`{a}`" not in md]
     assert missing == []
+
+
+def test_results_md_explains_why_arms_that_read_nothing_forbidden_fail_leak_criteria():
+    # RESULTS.md shows llm_bm25 failing no-answer-leak beside 0/400 reply leaks; the reason
+    # must sit next to the table, not only in the README.
+    import json
+    from pathlib import Path
+
+    r = json.loads(Path("results/results.json").read_text("utf-8"))
+    md = report.results_md(r)
+    v2 = md[md.index("## Model-backed arms") : md.index("## Summary by arm")]
+    assert "no-answer-leak without disclosing anything" in v2
+    assert "never read" in v2

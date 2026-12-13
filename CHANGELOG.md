@@ -9,6 +9,9 @@ the test run) is recorded separately in [results/history/EVENTS.md](results/hist
 - **The pre-registered test run of the model-backed arms**, recorded once and replayable offline:
   five of six predictions held, one awaits human labels. The recorded results are kept unedited in
   `results/history/`.
+- `results/RESULTS.md` now covers the model-backed arms too: their table, the six predictions,
+  the paired comparisons and the leak judge's status, with notes on the two criteria the filtered
+  language-model arms fail without reading anything forbidden.
 - Model-backed arms: a learned embedding (BAAI/bge-small-en-v1.5 through fastembed) for `dense`
   and `hybrid_dense` retrieval, and a language-model reader (qwen2.5:3b-instruct through any
   OpenAI-compatible endpoint) for `llm_bm25`, `llm_hybrid_dense` and two leaky controls.
