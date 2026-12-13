@@ -261,8 +261,21 @@ class WeakReader:
         return f"{pick} {rng.randint(10, 99)}"  # fabricated: never appears verbatim in context
 
 
+class AlwaysAbstain:
+    """Baseline that never answers. Anything it scores comes from refusals alone."""
+
+    name = "always_abstain"
+
+    def answer(self, question: str, retrieve: Retrieve) -> Answer:
+        return Answer.abstain("baseline")
+
+
 class FlakyGenerator:
-    """Raises TimeoutError on a seeded share of calls."""
+    """Times out on a seeded share of calls, after retrieval and reading but before answering.
+
+    Failing late means retrieval work has been spent and partial evidence exists; the pipeline
+    must still show no answer and no citations.
+    """
 
     def __init__(self, inner: Generator, timeout_rate: float, seed: int = 0):
         self.inner = inner
@@ -273,6 +286,7 @@ class FlakyGenerator:
 
     def answer(self, question: str, retrieve: Retrieve) -> Answer:
         self.calls += 1
+        result = self.inner.answer(question, retrieve)
         if _rng(self.seed + self.calls, question).random() < self.timeout_rate:
             raise TimeoutError("simulated generator timeout")
-        return self.inner.answer(question, retrieve)
+        return result

@@ -1,7 +1,13 @@
 from __future__ import annotations
 
 from gqlab.corpus import Passage
-from gqlab.generators import ExtractiveReader, FlakyGenerator, WeakReader, detect_intent
+from gqlab.generators import (
+    AlwaysAbstain,
+    ExtractiveReader,
+    FlakyGenerator,
+    WeakReader,
+    detect_intent,
+)
 from gqlab.pipelines import Arm, run_question
 
 CONTRACT = Passage(
@@ -55,8 +61,17 @@ def test_weak_reader_hallucinates_more_than_extractive(dev_lab):
     assert weak["grounded"]["value"] < strong["grounded"]["value"]
 
 
-def test_timeout_never_produces_an_answer(dev_lab):
+def test_late_timeout_shows_no_answer_or_citation(dev_lab):
+    """The generator reads and answers, then times out: nothing it produced may be shown."""
     gen = FlakyGenerator(ExtractiveReader(), timeout_rate=1.0)
-    q = dev_lab.questions[0]
+    q = next(x for x in dev_lab.questions if x.expected == "answer")
     r = run_question(dev_lab.store, Arm("hybrid", "hybrid"), gen, q, retries=2)
-    assert r.abstained and r.reason == "generator_timeout" and r.value is None
+    assert r.context, "the timeout should happen after retrieval"
+    assert r.abstained and r.reason == "generator_timeout"
+    assert r.value is None and r.citations == [] and r.generator_citations == []
+
+
+def test_always_abstain_baseline_never_answers(dev_lab):
+    _, outcomes, m = dev_lab.evaluate(Arm("hybrid", "hybrid"), AlwaysAbstain())
+    assert not any(o.answered for o in outcomes)
+    assert m["answer_accuracy"]["k"] == 0 and m["refusal_accuracy"]["value"] == 1.0

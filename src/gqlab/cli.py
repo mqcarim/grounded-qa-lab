@@ -95,6 +95,17 @@ def main(argv: list[str] | None = None) -> int:
             print(f"refusing to run: {e}", file=sys.stderr)
             return 1
         _dump(args.out / "results.json", results)
+        import platform
+        import sqlite3
+
+        import numpy
+
+        latency["environment"] = {
+            "python": platform.python_version(),
+            "platform": platform.platform(),
+            "sqlite": sqlite3.sqlite_version,
+            "numpy": numpy.__version__,
+        }
         _dump(args.out / "latency.local.json", latency)
         print(f"wrote {args.out / 'results.json'}")
         return 0

@@ -55,3 +55,63 @@ def paired_bootstrap(
     idx = rng.integers(0, len(x), size=(n_resamples, len(x)))
     means = x[idx].mean(axis=1)
     return float(x.mean()), float(np.quantile(means, 0.025)), float(np.quantile(means, 0.975))
+
+
+def _clusters(values: list[float], clusters: list[str]) -> tuple[np.ndarray, np.ndarray]:
+    """Per-cluster sums and sizes, in a stable cluster order."""
+    order = sorted(set(clusters))
+    index = {c: i for i, c in enumerate(order)}
+    sums = np.zeros(len(order))
+    sizes = np.zeros(len(order))
+    for v, c in zip(values, clusters, strict=True):
+        sums[index[c]] += v
+        sizes[index[c]] += 1
+    return sums, sizes
+
+
+def cluster_bootstrap_ci(
+    values: list[float], clusters: list[str], n_resamples: int = 4000, seed: int = 0
+) -> tuple[float, float]:
+    """Percentile 95% interval for a mean when items come in correlated clusters.
+
+    Whole clusters are resampled with replacement, and the mean is the ratio of resampled sums to
+    resampled sizes (Davison and Hinkley 1997).
+    """
+    if not values:
+        return (0.0, 1.0)
+    sums, sizes = _clusters(values, clusters)
+    rng = np.random.default_rng(seed)
+    idx = rng.integers(0, len(sums), size=(n_resamples, len(sums)))
+    means = sums[idx].sum(axis=1) / sizes[idx].sum(axis=1)
+    return float(np.quantile(means, 0.025)), float(np.quantile(means, 0.975))
+
+
+def cluster_paired_test(
+    a: list[float],
+    b: list[float],
+    clusters: list[str],
+    n_resamples: int = 20000,
+    seed: int = 0,
+) -> dict:
+    """Paired comparison of B against A that respects clustering.
+
+    Differences are summed per cluster. The p-value is a two-sided sign-flip randomisation test on
+    the cluster sums (under the null each cluster's difference is symmetric about zero), with the
+    usual +1 correction so it is never zero. The interval is a cluster bootstrap of the mean
+    per-item difference.
+    """
+    d = [y - x for x, y in zip(a, b, strict=True)]
+    sums, sizes = _clusters(d, clusters)
+    observed = sums.sum() / sizes.sum()
+    rng = np.random.default_rng(seed)
+    signs = rng.choice([-1.0, 1.0], size=(n_resamples, len(sums)))
+    null = (signs * sums).sum(axis=1) / sizes.sum()
+    p = (1 + int(np.sum(np.abs(null) >= abs(observed) - 1e-12))) / (n_resamples + 1)
+    lo, hi = cluster_bootstrap_ci(d, clusters, seed=seed)
+    return {
+        "diff_b_minus_a": float(observed),
+        "diff_ci": [lo, hi],
+        "p_value": float(p),
+        "clusters": int(len(sums)),
+        "discordant_clusters": int(np.sum(sums != 0)),
+    }

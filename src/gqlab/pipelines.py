@@ -3,8 +3,9 @@
 Access modes:
 
 - `pre`   the access rule is applied inside every retrieval query (the design under test).
-- `post`  retrieve the top k without the rule, then drop what the principal may not read. Safe, but
-          can return fewer than k passages ("starvation").
+- `post`  retrieve without the rule, then drop what the principal may not read. Safe, but can
+          return fewer than k passages ("starvation"). `fetch` > 1 over-fetches fetch * k first,
+          the usual mitigation.
 - `none`  no access rule at all. A deliberately leaky control.
 - `cite`  the generator reads unfiltered passages and only the citations shown to the user are
           filtered. A deliberately leaky control for a common mistake: checking what is shown
@@ -28,6 +29,7 @@ class Arm:
     method: str  # bm25 | vector | hybrid
     access: str = "pre"  # pre | post | none | cite
     k: int = 8
+    fetch: int = 1  # post-filter over-fetch multiplier
 
 
 DEFAULT_ARMS = [
@@ -35,6 +37,7 @@ DEFAULT_ARMS = [
     Arm("vector", "vector"),
     Arm("hybrid", "hybrid"),
     Arm("hybrid_postfilter", "hybrid", "post"),
+    Arm("hybrid_postfilter_3x", "hybrid", "post", fetch=3),
     Arm("hybrid_unfiltered", "hybrid", "none"),
     Arm("hybrid_citefilter", "hybrid", "cite"),
 ]
@@ -48,7 +51,8 @@ class Record:
     value: str | float | None
     abstained: bool
     reason: str | None
-    citations: list[str]
+    citations: list[str]  # citations shown to the user
+    generator_citations: list[str]  # citations as the generator produced them
     context: list[str]  # every passage id the generator read, in order, across hops
     first_hop: list[str]  # ranking returned for the first retrieval
     retrievals: int
@@ -77,10 +81,11 @@ def run_question(
 
     def retrieve(query: str) -> list[Passage]:
         principal = q.principal if arm.access == "pre" else None
-        hits = store.search(query, principal, arm.k, arm.method)
+        depth = arm.k * arm.fetch if arm.access == "post" else arm.k
+        hits = store.search(query, principal, depth, arm.method)
         ids = [h.passage_id for h in hits]
         if arm.access == "post":
-            ids = [pid for pid in ids if pid in allowed]
+            ids = [pid for pid in ids if pid in allowed][: arm.k]
         counters["retrievals"] += 1
         if len(ids) < arm.k:
             counters["short"] += 1
@@ -117,6 +122,7 @@ def run_question(
         abstained=answer.abstained,
         reason=answer.reason,
         citations=citations,
+        generator_citations=list(answer.citations),
         context=context,
         first_hop=first_hop,
         retrievals=counters["retrievals"],

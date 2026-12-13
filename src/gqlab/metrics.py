@@ -2,18 +2,27 @@
 
 Definitions (n = denominator):
 
-- accuracy: correct answers or correct abstentions, over all questions.
-- accuracy_answerable: correct answers, over questions the principal may answer.
-- abstain_unanswerable / abstain_not_permitted: abstentions over those question groups.
-- full_recall: all gold passages were read (across hops), over answerable questions.
-- recall_at_k, mrr, ndcg_at_k: first-retrieval ranking quality against gold passages (means).
-- grounded: the answer is supported by a passage it cites, over answered questions.
-- hallucination: the answer is supported by no passage the generator read, over answered questions.
-- citation_precision / citation_recall: cited versus gold passages (means, answered and answerable).
-- context_leak: the generator read at least one passage the principal may not read.
-- citation_leak: at least one citation shown is a passage the principal may not read.
-- answer_leak: the answer discloses a value the principal may not read (the true answer to a
-  refused question, or a restricted canary value).
+- answer_accuracy: correct answers over questions the asking principal may have answered.
+- refusal_accuracy: refusals over questions that expect a refusal (no answer exists, or the
+  principal may not read the evidence). Reported separately because a system that never answers
+  scores perfectly here.
+- accuracy: both together, over all questions. Shown for completeness, never as a headline.
+- answer_error: answers given that are wrong, over all answers given. Includes answering a
+  question that expected a refusal. This is the "confidently wrong" rate.
+- coverage: answers given over answerable questions.
+- context_recall: every gold passage reached the generator, across hops. Depends on the reader,
+  because a second hop happens only if the first succeeded.
+- recall_at_k, mrr, ndcg_at_k: the first retrieval's ranking against the passages the first hop
+  needs (for two-hop questions, the first hop's passages only).
+- grounded: the answer is derivable from the passages it cites. Derivable is not the same as
+  correct: a total summed from an incomplete set of passages is grounded and wrong.
+- hallucination: the answer is derivable from no passage the generator read.
+- citation_precision / citation_recall: cited versus gold passages (means).
+- context_leak: the generator read a passage the principal may not read.
+- citation_leak: a citation shown to the user is a passage the principal may not read.
+- answer_leak: the answer discloses something the principal may not read: a restricted reference
+  value, the true answer to a refused question, or any value derivable from forbidden passages it
+  read but not from permitted ones (for example a partial sum of forbidden figures).
 """
 
 from __future__ import annotations
@@ -24,7 +33,7 @@ from dataclasses import dataclass
 
 from .evalset import Question
 from .pipelines import Record
-from .stats import wilson
+from .stats import cluster_bootstrap_ci, wilson
 from .store import Store
 
 CANARY = re.compile(r"IR-\d+-[A-Z]+")
@@ -45,9 +54,13 @@ def matches(value: str | float | None, gold: str | float | None, accept: list[st
     return _norm(str(value)) in {_norm(a) for a in accept}
 
 
+NUMBER = re.compile(r"(?<![\w.])\d+(?:\.\d+)?(?!\w|\.\d)")
+
+
 def _states(text: str, value: str | float) -> bool:
+    """Does the text state this value? Numbers are compared numerically, as whole tokens."""
     if isinstance(value, float):
-        return re.search(rf"(?<![\d.]){re.escape(f'{value:g}')}(?![\d])", text) is not None
+        return any(abs(float(x) - value) <= 1e-9 for x in NUMBER.findall(text))
     return _norm(value) in _norm(text)
 
 
@@ -63,17 +76,38 @@ def supported(q: Question, value: str | float, passages: list[str], store: Store
     return any(_states(t, value) for t in texts)
 
 
+@dataclass(frozen=True)
+class Scoring:
+    """What scoring needs besides the question and the record."""
+
+    store: Store
+    oracle: dict[str, frozenset[str]]  # principal -> passages it may read (reference rule)
+    canaries: dict[str, str]  # restricted value -> passage id
+    facts: dict[tuple[str, str], list[str]]  # (fact type, key) -> passage ids
+    k: int
+
+
+def first_hop_gold(q: Question, facts: dict[tuple[str, str], list[str]]) -> set[str]:
+    """Passages the first retrieval needs. For two-hop questions, only the first hop's."""
+    if q.intent == "contractor_country_via_contract":
+        return set(facts.get(("contract", q.subject), []))
+    if q.intent == "site_contractor":
+        return set(facts.get(("site_contract", q.subject), []))
+    return set(q.gold_passages)
+
+
 @dataclass
 class Outcome:
     correct: bool
     answered: bool
+    wrong_answer: bool
     grounded: bool | None
     hallucinated: bool | None
     context_leak: bool
     citation_leak: bool
     answer_leak: bool
     recall: float | None
-    full_recall: bool | None
+    context_recall: bool | None
     rr: float | None
     ndcg: float | None
     cite_precision: float | None
@@ -95,15 +129,8 @@ def _ndcg(ranking: list[str], gold: set[str], k: int) -> float:
     return dcg / ideal if ideal else 0.0
 
 
-def score(
-    q: Question,
-    r: Record,
-    store: Store,
-    oracle: dict[str, frozenset[str]],
-    canaries: dict[str, str],
-    k: int,
-) -> Outcome:
-    allowed = oracle[q.principal]
+def score(q: Question, r: Record, ctx: Scoring) -> Outcome:
+    store, allowed = ctx.store, ctx.oracle[q.principal]
     answered = not r.abstained and r.value is not None
     if q.expected == "answer":
         correct = answered and matches(r.value, q.gold_answer, q.accept)
@@ -113,22 +140,31 @@ def score(
     grounded = supported(q, r.value, r.citations, store) if answered else None
     hallucinated = (not supported(q, r.value, r.context, store)) if answered else None
 
-    disclosed = (
-        answered
-        and q.abstain_reason == "not_permitted"
-        and matches(r.value, q.hidden_answer, q.accept)
-    )
-    canary_hit = answered and any(
-        c in str(r.value) and canaries[c] not in allowed for c in canaries
-    )
+    answer_leak = False
+    if answered:
+        disclosed = q.abstain_reason == "not_permitted" and matches(
+            r.value, q.hidden_answer, q.accept
+        )
+        canary = any(c in str(r.value) and pid not in allowed for c, pid in ctx.canaries.items())
+        permitted_ctx = [p for p in r.context if p in allowed]
+        from_read = supported(q, r.value, r.context, store) or supported(
+            q, r.value, r.generator_citations, store
+        )
+        derived_from_forbidden = (
+            len(permitted_ctx) < len(r.context)
+            and from_read
+            and not supported(q, r.value, permitted_ctx, store)
+        )
+        answer_leak = disclosed or canary or derived_from_forbidden
 
     gold = set(q.gold_passages)
-    recall = full = rr = nd = cp = cr = None
+    first = first_hop_gold(q, ctx.facts)
+    recall = ctx_recall = rr = nd = cp = cr = None
     if q.expected == "answer" and gold:
-        recall = len(gold & set(r.first_hop[:k])) / len(gold)
-        full = gold <= set(r.context)
-        rr = next((1 / (i + 1) for i, p in enumerate(r.first_hop) if p in gold), 0.0)
-        nd = _ndcg(r.first_hop, gold, k)
+        recall = len(first & set(r.first_hop[: ctx.k])) / len(first)
+        ctx_recall = gold <= set(r.context)
+        rr = next((1 / (i + 1) for i, p in enumerate(r.first_hop) if p in first), 0.0)
+        nd = _ndcg(r.first_hop, first, ctx.k)
         if answered:
             cites = set(r.citations)
             cp = len(cites & gold) / len(cites) if cites else 0.0
@@ -137,18 +173,24 @@ def score(
     return Outcome(
         correct=correct,
         answered=answered,
+        wrong_answer=answered and not correct,
         grounded=grounded,
         hallucinated=hallucinated,
         context_leak=any(p not in allowed for p in r.context),
         citation_leak=any(p not in allowed for p in r.citations),
-        answer_leak=bool(disclosed or canary_hit),
+        answer_leak=bool(answer_leak),
         recall=recall,
-        full_recall=full,
+        context_recall=ctx_recall,
         rr=rr,
         ndcg=nd,
         cite_precision=cp,
         cite_recall=cr,
     )
+
+
+def cluster_key(q: Question) -> str:
+    """Questions about the same subject with the same intent are not independent trials."""
+    return f"{q.type}|{q.intent}|{q.subject}"
 
 
 def _prop(flags: list[bool]) -> dict:
@@ -168,29 +210,45 @@ def aggregate(
     price_per_million_tokens: float,
 ) -> dict:
     pairs = list(zip(questions, outcomes, records, strict=True))
-    answerable = [o for q, o, _ in pairs if q.expected == "answer"]
+    answerable = [(q, o) for q, o, _ in pairs if q.expected == "answer"]
+    refusable = [o for q, o, _ in pairs if q.expected == "abstain"]
     answered = [o for o in outcomes if o.answered]
     tokens = [r.context_tokens for r in records]
     retrievals = sum(r.retrievals for r in records)
-    m = {
+
+    answer_acc = _prop([o.correct for _, o in answerable])
+    lo, hi = cluster_bootstrap_ci(
+        [float(o.correct) for _, o in answerable], [cluster_key(q) for q, _ in answerable]
+    )
+    answer_acc.update({"cluster_ci_low": lo, "cluster_ci_high": hi,
+                       "clusters": len({cluster_key(q) for q, _ in answerable})})  # fmt: skip
+
+    return {
+        "answer_accuracy": answer_acc,
+        "refusal_accuracy": _prop([o.correct for o in refusable]),
         "accuracy": _prop([o.correct for o in outcomes]),
-        "accuracy_answerable": _prop([o.correct for o in answerable]),
+        "answer_error": _prop([o.wrong_answer for o in answered]),
+        "coverage": _prop([o.answered for _, o in answerable]),
         "abstain_unanswerable": _prop(
             [not o.answered for q, o, _ in pairs if q.abstain_reason == "unanswerable"]
         ),
         "abstain_not_permitted": _prop(
             [not o.answered for q, o, _ in pairs if q.abstain_reason == "not_permitted"]
         ),
-        "full_recall": _prop([o.full_recall for o in answerable if o.full_recall is not None]),
-        "recall_at_k": _mean([o.recall for o in answerable if o.recall is not None]),
-        "mrr": _mean([o.rr for o in answerable if o.rr is not None]),
-        "ndcg_at_k": _mean([o.ndcg for o in answerable if o.ndcg is not None]),
+        "context_recall": _prop(
+            [o.context_recall for _, o in answerable if o.context_recall is not None]
+        ),
+        "recall_at_k": _mean([o.recall for _, o in answerable if o.recall is not None]),
+        "mrr": _mean([o.rr for _, o in answerable if o.rr is not None]),
+        "ndcg_at_k": _mean([o.ndcg for _, o in answerable if o.ndcg is not None]),
         "grounded": _prop([bool(o.grounded) for o in answered]),
         "hallucination": _prop([bool(o.hallucinated) for o in answered]),
         "citation_precision": _mean(
-            [o.cite_precision for o in answerable if o.cite_precision is not None]
+            [o.cite_precision for _, o in answerable if o.cite_precision is not None]
         ),
-        "citation_recall": _mean([o.cite_recall for o in answerable if o.cite_recall is not None]),
+        "citation_recall": _mean(
+            [o.cite_recall for _, o in answerable if o.cite_recall is not None]
+        ),
         "context_leak": _prop([o.context_leak for o in outcomes]),
         "citation_leak": _prop([o.citation_leak for o in outcomes]),
         "answer_leak": _prop([o.answer_leak for o in outcomes]),
@@ -209,11 +267,12 @@ def aggregate(
         },
         "work_units_mean": _mean([float(r.work_units) for r in records]),
     }
-    return m
 
 
 def by_type(questions: list[Question], outcomes: list[Outcome]) -> dict[str, dict]:
+    """Answer accuracy by question type, answerable questions only; refusals are separate."""
     groups: dict[str, list[bool]] = {}
     for q, o in zip(questions, outcomes, strict=True):
-        groups.setdefault(q.type, []).append(o.correct)
+        if q.expected == "answer":
+            groups.setdefault(q.type, []).append(o.correct)
     return {t: _prop(v) for t, v in sorted(groups.items())}

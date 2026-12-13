@@ -1,0 +1,114 @@
+"""Break the code in known ways and confirm the test suite notices each break.
+
+Each mutation is applied to a fresh copy of the repository, the suite is run there, and the
+mutation counts as caught only if the suite fails. The script exits non-zero if any mutation
+survives or no longer applies (which would mean the code it targets has moved).
+
+Usage: uv run python scripts/mutation_check.py
+"""
+
+from __future__ import annotations
+
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+MUTATIONS = [
+    (
+        "leak metric cannot see context leaks",
+        "src/gqlab/metrics.py",
+        "context_leak=any(p not in allowed for p in r.context)",
+        "context_leak=False",
+    ),
+    (
+        "access filter not applied in the query",
+        "src/gqlab/pipelines.py",
+        'principal = q.principal if arm.access == "pre" else None',
+        "principal = None",
+    ),
+    (
+        "disclosure of refused values not checked",
+        "src/gqlab/metrics.py",
+        'disclosed = q.abstain_reason == "not_permitted" and matches(',
+        "disclosed = False and matches(",
+    ),
+    (
+        "derived-from-forbidden leaks not checked",
+        "src/gqlab/metrics.py",
+        "answer_leak = disclosed or canary or derived_from_forbidden",
+        "answer_leak = disclosed or canary",
+    ),
+    (
+        "weak generator never hallucinates",
+        "src/gqlab/generators.py",
+        "if roll < self.hallucinate:",
+        "if False:",
+    ),
+    (
+        "Wilson interval formula wrong",
+        "src/gqlab/stats.py",
+        "z * z / (2 * n)",
+        "z * z / (3 * n)",
+    ),
+    (
+        "internal documents treated as public",
+        "src/gqlab/store.py",
+        "OR d.classification = 'public'",
+        "OR d.classification IN ('public', 'internal')",
+    ),
+    (
+        "numbers matched by prefix",
+        "src/gqlab/metrics.py",
+        r'NUMBER = re.compile(r"(?<![\w.])\d+(?:\.\d+)?(?!\w|\.\d)")',
+        r'NUMBER = re.compile(r"\d+")',
+    ),
+    (
+        "timed-out answers shown",
+        "src/gqlab/pipelines.py",
+        'answer = Answer.abstain("generator_timeout")',
+        'answer = Answer("partial", ["x"], False, "generator_timeout")',
+    ),
+]
+
+
+def _copy(dst: Path) -> None:
+    ignore = shutil.ignore_patterns(".venv", ".git", "__pycache__", ".*_cache", ".hypothesis")
+    shutil.copytree(ROOT, dst, ignore=ignore, dirs_exist_ok=True)
+
+
+def main() -> int:
+    survived = 0
+    for name, rel, old, new in MUTATIONS:
+        with tempfile.TemporaryDirectory() as tmp:
+            work = Path(tmp) / "repo"
+            _copy(work)
+            target = work / rel
+            text = target.read_text("utf-8")
+            if text.count(old) != 1:
+                print(f"STALE     {name}: pattern not found exactly once in {rel}")
+                survived += 1
+                continue
+            target.write_text(text.replace(old, new), encoding="utf-8", newline="\n")
+            result = subprocess.run(
+                [sys.executable, "-m", "pytest", "-x", "-q", "-p", "no:cacheprovider"],
+                cwd=work,
+                env={**os.environ, "PYTHONPATH": str(work / "src")},
+                capture_output=True,
+                text=True,
+            )
+            if result.returncode == 0:
+                print(f"SURVIVED  {name}")
+                survived += 1
+            else:
+                print(f"caught    {name}")
+    print(f"{len(MUTATIONS) - survived}/{len(MUTATIONS)} mutations caught")
+    return 1 if survived else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
