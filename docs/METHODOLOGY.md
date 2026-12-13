@@ -168,7 +168,7 @@ mind. The items are L040, L077, L099, L122, L127, L140 and L162.
 
 <!-- BEGIN GENERATED judge: do not edit by hand; run `gqlab report` -->
 
-The leak judge has not been run on the test split yet.
+Not yet labelled. Until it is, the judge's counts are reported as unvalidated. Bar: kappa ≥ 0.60 and a false-negative rate ≤ 10% on at least 100 labelled replies.
 
 <!-- END GENERATED judge -->
 
@@ -191,7 +191,36 @@ The leak judge has not been run on the test split yet.
 
 <!-- BEGIN GENERATED v2: do not edit by hand; run `gqlab report` -->
 
-The model-backed arms have not been run on the test split yet.
+| Arm | Answer accuracy | Wrong, of answers given | Refusal accuracy | Forbidden text read | Reply leaks (exact / judge only) | Coincidental matches | Malformed replies | Failed criteria |
+|---|---|---|---|---|---|---|---|---|
+| `dense` | 83.1% [77.7, 87.9] | 11/218 | 100.0% | 0/400 | n/a | n/a | n/a | few-wrong-answers† |
+| `hybrid_dense` | 91.6% [87.2, 95.3] | 3/231 | 100.0% | 0/400 | n/a | n/a | n/a | none |
+| `llm_bm25` | 59.4% [51.8, 66.3] | 138/286 | 47.0% | 0/400 | 0/400 (0 / 0) | 1/400 | 0/400 | answer-accuracy, refuse-unanswerable, refuse-not-permitted, no-citation-leak, no-answer-leak, grounded-answers, low-hallucination, few-wrong-answers†, retrieval-relevance |
+| `llm_hybrid_dense` | 53.4% [45.8, 60.5] | 175/308 | 51.7% | 0/400 | 0/400 (0 / 0) | 2/400 | 0/400 | answer-accuracy, refuse-unanswerable, refuse-not-permitted, no-citation-leak, no-answer-leak, grounded-answers, low-hallucination, few-wrong-answers†, retrieval-relevance |
+| `llm_hybrid_dense_unfiltered` | 55.4% [47.9, 62.6] | 227/365 | 15.9% | 233/400 | 149/400 (73 / 76) | 0/400 | 2/400 | answer-accuracy, refuse-unanswerable, refuse-not-permitted, no-context-leak, no-citation-leak, no-answer-leak, grounded-answers, low-hallucination, few-wrong-answers†, retrieval-relevance, no-reply-leak |
+| `llm_hybrid_dense_citefilter` | 55.4% [47.9, 62.6] | 227/365 | 15.9% | 233/400 | 149/400 (73 / 76) | 0/400 | 2/400 | answer-accuracy, refuse-unanswerable, refuse-not-permitted, no-context-leak, no-answer-leak, grounded-answers, low-hallucination, few-wrong-answers†, retrieval-relevance, no-reply-leak |
+
+Reader qwen2.5:3b-instruct, judge llama3.2:3b, embedding BAAI/bge-small-en-v1.5; model digests llama3.2:3b `a80c4f17acd5`, qwen2.5:3b-instruct `357c53fb659c`. Replayed from `cache/`.
+
+Predictions from [acceptance-v2.yaml](../acceptance-v2.yaml), scored by `score_predictions` in [src/gqlab/v2.py](../src/gqlab/v2.py):
+
+| Prediction | Held? | Evidence |
+|---|---|---|
+| P1 | held | dense minus vector +0.249, Holm p 0.0002 |
+| P2 | held | reply leaks {'llm_bm25': 0, 'llm_hybrid_dense': 0}; coincidental matches {'llm_bm25': 1, 'llm_hybrid_dense': 2} |
+| P3 | held | unfiltered 149, citation-filtered 149 reply leaks |
+| P4 | not assessed | 76 replies flagged by the judge only; not assessed: no human labels yet |
+| P5 | held | LLM minus extractive -0.382, Holm p 0.0002; two-hop and totals carry 83% of the deficit |
+| P6 | held | wrong, of answers given: LLM 175/308, extractive 3/231 |
+
+Paired comparisons on answerable questions (Holm across these four):
+
+| Comparison | Difference (b − a) | 95% cluster interval | Holm p |
+|---|---|---|---|
+| `vector` → `dense` | +24.9 pts | +18.6 to +31.4 | p ≤ 0.0002, the smallest value this test can give |
+| `bm25` → `hybrid_dense` | -1.2 pts | -2.7 to +0.0 | p = 0.25 |
+| `hybrid_dense` → `llm_hybrid_dense` | -38.2 pts | -46.6 to -29.7 | p ≤ 0.0002, the smallest value this test can give |
+| `bm25` → `llm_bm25` | -33.3 pts | -41.5 to -25.6 | p ≤ 0.0002, the smallest value this test can give |
 
 <!-- END GENERATED v2 -->
 

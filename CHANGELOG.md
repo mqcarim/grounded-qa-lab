@@ -3,9 +3,12 @@
 All notable changes. Dates are UTC. The order of experimental events (pre-registration, dev runs,
 the test run) is recorded separately in [results/history/EVENTS.md](results/history/EVENTS.md).
 
-## [1.0.0] - unreleased
+## [1.0.0] - 2026-12-13
 
 ### Added
+- **The pre-registered test run of the model-backed arms**, recorded once and replayable offline:
+  five of six predictions held, one awaits human labels. The recorded results are kept unedited in
+  `results/history/`.
 - Model-backed arms: a learned embedding (BAAI/bge-small-en-v1.5 through fastembed) for `dense`
   and `hybrid_dense` retrieval, and a language-model reader (qwen2.5:3b-instruct through any
   OpenAI-compatible endpoint) for `llm_bm25`, `llm_hybrid_dense` and two leaky controls.

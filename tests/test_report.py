@@ -29,3 +29,47 @@ def test_status_says_the_judge_is_unvalidated_until_labels_exist():
     assert "not yet validated" in text
     text = report.prereg_status(_with_v2([True] * 6, "labelled"))
     assert "not yet validated" not in text
+
+
+def _cite_case(ctx: int, cite: int) -> dict:
+    r = _with_v2([True] * 6, "labelled")
+    for a in ("llm_bm25", "llm_hybrid_dense"):
+        r["arms"][a]["metrics"] = {
+            "context_leak": {"k": ctx, "n": 400},
+            "citation_leak": {"k": cite, "n": 400},
+        }
+    return r
+
+
+def test_citation_note_explains_leaks_that_cite_passages_never_read():
+    text = report.citation_note(_cite_case(ctx=0, cite=2))
+    assert "never read" in text
+    assert "2/400 for `llm_bm25`" in text and "2/400 for `llm_hybrid_dense`" in text
+
+
+def test_citation_note_is_silent_when_forbidden_text_was_read_or_nothing_was_cited():
+    assert report.citation_note(_cite_case(ctx=3, cite=2)) == ""
+    assert report.citation_note(_cite_case(ctx=0, cite=0)) == ""
+    assert report.citation_note({"arms": {}}) == ""
+
+
+def _disclosure_case(valid: bool) -> dict:
+    r = _with_v2([True] * 6, "labelled" if valid else "not_labelled")
+    r["v2"]["judge_validation"]["valid"] = valid
+    r["arms"]["llm_hybrid_dense_citefilter"]["metrics"] = {
+        "reply_leak": {"k": 149, "n": 400},
+        "reply_leak_exact": {"k": 73, "n": 400},
+        "reply_leak_judge_only": {"k": 76, "n": 400},
+    }
+    return r
+
+
+def test_llm_disclosure_counts_only_exact_matches_as_fact_until_the_judge_is_validated():
+    text = report.llm_disclosure(_disclosure_case(valid=False))
+    assert "73/400" in text and "76 more" in text and "not yet validated" in text
+    assert "149/400" not in text
+
+
+def test_llm_disclosure_uses_the_judge_total_once_validated():
+    text = report.llm_disclosure(_disclosure_case(valid=True))
+    assert "149/400" in text and "not yet validated" not in text
