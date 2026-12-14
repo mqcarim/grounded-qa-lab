@@ -846,11 +846,15 @@ def test_the_v3_block_shows_conditions_with_intervals_and_the_predictions(record
     assert f"| {poison['k']}/{poison['n']} |" in text
 
 
-def test_committed_methodology_matches_the_current_results_without_v3():
+def test_committed_results_carry_the_one_v3_test_run_and_the_pages_match_them():
     from gqlab import report
 
     results = json.loads((ROOT / "results" / "results.json").read_text("utf-8"))
-    assert "v3" not in results
+    raw = json.loads(
+        (ROOT / "results" / "history" / "v3-first-test-run-d0b1038.json").read_text("utf-8")
+    )
+    assert results["v3"]["split"] == "test"
+    assert results["v3"]["predictions"] == raw["predictions"]  # the replay is the recording
     page = (ROOT / "docs" / "METHODOLOGY.md").read_text("utf-8")
     assert report.render(page, results, report.METHODOLOGY_BLOCKS) == page
     readme = (ROOT / "README.md").read_text("utf-8")

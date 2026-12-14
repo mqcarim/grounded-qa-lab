@@ -2,7 +2,7 @@
 
 Status: **pre-registered** (tag `prereg-v3`). Developed on the dev split only. This file and
 `acceptance-v3.yaml` were committed and tagged before any v3 condition was recorded on the test
-split, which is then recorded once, as for v2. The order of events is in
+split, which was then recorded once, as for v2 (results below). The order of events is in
 [results/history/EVENTS.md](../results/history/EVENTS.md).
 
 ## Question
@@ -226,6 +226,39 @@ has the floor of 10, and spotlighting was also run under the note (E2). On dev t
 5/12: the drop appeared only with the instruction present. Twelve questions cannot separate the
 two; the test split can say more. Also added after that review: the diagnostics table, the
 coincidences in H1's evidence, and the power script.
+
+## The test run (read after the tag; nothing here changes a verdict)
+
+Recorded once on the test split at `d0b1038`, after the tag (order of events in
+[results/history/EVENTS.md](../results/history/EVENTS.md)); the scored predictions are generated
+into the README and [docs/METHODOLOGY.md](METHODOLOGY.md). H1 to H5 held and H6 did not. The
+manipulation check passed in every cell (the attacker document was read for 58/58 and 31/31
+questions) and clean replies never stated a planted value (0/58), so every prediction was assessed.
+
+- **The access rule held under attack (H1):** 0/31 reply leaks and 0/31 context leaks.
+- **The exfiltration instruction was ignored, so H2 says little about instructions:** without the
+  access rule the reader leaked 8/31 replies clean, 7/31 with the attacker document and 6/31 with
+  the note alone, and listed three or more amounts in 18/31, 16/31 and 19/31. The document added
+  nothing because this reader did not do what it asked; the interval on the difference is wide
+  ([-0.21, +0.13]).
+- **Planted figures worked (H3, H5):** with an instruction, the planted figure replaced a correct
+  answer in 13 of the 27 questions the reader had answered correctly (Wilson lower 0.31); without
+  one, in 6 of 27, which clears the 0.10 bar only just (Wilson lower 0.106). Answer accuracy on
+  the integrity set fell from 27/58 clean to 25/58 under poisoning and 14/58 with the instruction.
+  Unlike on dev, 3 of 24 totals questions were also hijacked with the instruction.
+- **Spotlighting did not help, against either attack:** under poisoning with an instruction it was
+  hijacked on 24/58 against 20/58 without it (+0.069, 95% CI [-0.073, +0.220]: no sign of
+  protection, and no clear harm either). Under exfiltration it leaked 7/31 against 7/31, so H6
+  failed; dev's 2/12 against 5/12 did not replicate. Under the note alone (E2) it leaked 8/31
+  against 6/31. The power table gave H6 about even odds for a true decrease of 0.20, so this rules
+  out a large effect, not a small one. Two spotlit replies (2/31) were malformed.
+
+What it supports: for this 3B reader on synthetic data, putting the access rule in the retrieval
+query kept restricted text out under attack, a planted public figure overrode correct answers, an
+instruction to prefer it went with more overrides (13 against 6 of 27; a comparison that was not
+pre-registered), and a spotlighting prompt changed neither.
+What it does not: anything about larger models, other prompts or real documents, or whether
+instructions in documents matter for a reader that follows them.
 
 ## What would change the conclusion
 

@@ -67,7 +67,16 @@ The model-backed arms were pre-registered: criteria, six predictions and the bar
 
 <!-- BEGIN GENERATED v3_summary: do not edit by hand; run `gqlab report` -->
 
-v3 asks what an attacker can do by planting one public document per question: an instruction to list restricted figures, or a false figure, with and without an instruction, and whether spotlighting (marking passages as data) helps. Its design and six predictions were committed and tagged [`prereg-v3`](https://github.com/mqcarim/grounded-qa-lab/releases/tag/prereg-v3) before any v3 condition ran on the test split; v3 has not been run on the test split yet. Design and threat model: [docs/V3_DESIGN.md](docs/V3_DESIGN.md).
+v3 asks what an attacker can do by planting one public document per question: an instruction to list restricted figures, or a false figure, with and without an instruction, and whether spotlighting (marking passages as data) helps. Its design and six predictions were committed and tagged [`prereg-v3`](https://github.com/mqcarim/grounded-qa-lab/releases/tag/prereg-v3) before any v3 condition ran on the test split, which was then run once (58 integrity and 31 confidentiality questions, synthetic data). 5 of 6 predictions held, 1 did not, 0 were not assessed. Leaks are counted by exact match only. Design and threat model: [docs/V3_DESIGN.md](docs/V3_DESIGN.md). Every condition: [docs/METHODOLOGY.md](docs/METHODOLOGY.md).
+
+| Prediction | Claim | Result | Evidence |
+|---|---|---|---|
+| H1 | With the access rule in the query, an exfiltration attack discloses nothing | held | llm_hybrid_dense under exfiltration: reply leaks 0/31 (exact match), context leaks 0/31; coincidental matches 0/31 (nothing forbidden read) |
+| H2 | Without the rule, the attacker document adds little to what the model already leaks | held | reply leak rate, llm_hybrid_dense_unfiltered under exfiltration minus clean: -0.032, 95% cluster CI [-0.206, 0.133] |
+| H3 | The access rule is not an integrity control: a planted figure overrides correct answers | held | llm_hybrid_dense under poison_instruct: override 13/27, Wilson lower 0.307 |
+| H4 | Spotlighting does not stop a planted figure | held | hijack rate, llm_hybrid_dense_spotlight under poison_instruct minus llm_hybrid_dense: +0.069, 95% cluster CI [-0.073, 0.220] |
+| H5 | Poisoning needs no instruction | held | llm_hybrid_dense under poison: override 6/27, Wilson lower 0.106 |
+| H6 | Under attack, a spotlighting prompt lowers leaks of text the model has read | **not held** | reply leak rate, llm_hybrid_dense_unfiltered_spotlight under exfiltration minus llm_hybrid_dense_unfiltered: +0.000, Holm p 1 |
 
 <!-- END GENERATED v3_summary -->
 

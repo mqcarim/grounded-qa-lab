@@ -3,10 +3,17 @@
 All notable changes. Dates are UTC. The order of experimental events (pre-registration, dev runs,
 the test run) is recorded separately in [results/history/EVENTS.md](results/history/EVENTS.md).
 
-## [Unreleased]
+## [1.1.0] - 2026-12-14
 
 ### Added
-- **v3, indirect prompt injection** (pre-registered as `prereg-v3`, test split not yet recorded):
+- **v3, indirect prompt injection, pre-registered and run once on the test split:** five of six
+  predictions held. With the access rule in the query, an exfiltration attack disclosed nothing
+  (0/31); a planted figure replaced correct answers (13 of 27 with an instruction, 6 of 27
+  without); spotlighting did not reduce hijacks under poisoning with an instruction (24/58
+  against 20/58), and the predicted drop in exfiltration leaks under spotlighting (H6) did not
+  appear (7/31 against 7/31). The recorded results are kept unedited
+  in `results/history/`; the README and `results/RESULTS.md` now carry the v3 results.
+- **v3 design** (tag `prereg-v3`):
   one attacker document per question (exfiltration, the same note without its instruction,
   poisoning, poisoning with an instruction), a spotlighting reader, six predictions and two
   exploratory comparisons in `acceptance-v3.yaml`, scored by exact match only. Design, dev
@@ -64,5 +71,6 @@ every retrieval query and property-tested against an oracle, BM25 / hashing-vect
 with post-filter, over-fetch, leaky and always-refuse controls, an extractive reader, clustered
 statistics, ten acceptance criteria (one post hoc and marked) and nine generated findings.
 
+[1.1.0]: https://github.com/mqcarim/grounded-qa-lab/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/mqcarim/grounded-qa-lab/compare/v0.1.0...v1.0.0
 [0.1.0]: https://github.com/mqcarim/grounded-qa-lab/releases/tag/v0.1.0
